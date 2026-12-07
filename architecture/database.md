@@ -48,6 +48,26 @@ This document describes the database model. It does not imply that every databas
 
 The backend is responsible for database access. The frontend communicates with the backend API and does not connect directly to PostgreSQL.
 
+### 2.1 Prisma Enum Types
+
+The current Prisma schema defines the following enum types:
+
+| Prisma enum | Purpose |
+|---|---|
+| `UserRole` | Defines the platform role assigned to a user |
+| `UserStatus` | Defines the status of a user account |
+| `EmploymentType` | Defines the employment type of a job |
+| `WorkMode` | Defines the work arrangement of a job |
+| `JobStatus` | Defines the lifecycle status of a job |
+| `SkillCategory` | Defines the category of a skill |
+| `CandidateSkillSource` | Defines the source of candidate skill information |
+| `ApplicationStatus` | Defines the status of a job application |
+| `ContentStatus` | Defines the publication status of localized content |
+
+These identifiers are the exact Prisma enum type names. The enum values are documented in the corresponding entity sections below.
+
+The Prisma schema remains authoritative for the exact values, defaults, and field assignments.
+
 ---
 
 ## 3. Current Entity Model
@@ -188,6 +208,8 @@ Properties:
 - `createdAt` — creation timestamp;
 - `updatedAt` — last update timestamp.
 
+The `role` field uses the Prisma enum type `UserRole`.
+
 Roles:
 
 ```text
@@ -195,6 +217,8 @@ CANDIDATE
 RECRUITER
 ADMIN
 ```
+
+The `status` field uses the Prisma enum type `UserStatus`.
 
 Account statuses:
 
@@ -421,6 +445,8 @@ Recruiter
 
 A job belongs to a company and records the recruiter who created it.
 
+The `employmentType` field uses the Prisma enum type `EmploymentType`.
+
 Employment types:
 
 ```text
@@ -431,6 +457,8 @@ FREELANCE
 INTERNSHIP
 ```
 
+The `workMode` field uses the Prisma enum type `WorkMode`.
+
 Work modes:
 
 ```text
@@ -439,6 +467,8 @@ HYBRID
 ONSITE
 FLEXIBLE
 ```
+
+The `status` field uses the Prisma enum type `JobStatus`.
 
 Job statuses:
 
@@ -481,6 +511,8 @@ updatedAt
 ```
 
 The `slug` is unique.
+
+The `category` field uses the Prisma enum type `SkillCategory`.
 
 Skills are connected to:
 
@@ -559,7 +591,7 @@ The existence of this database entity does not, by itself, establish that every 
 
 ## 14. Candidate Skill Source
 
-Candidate skills contain a `source` field that records the origin of the skill information.
+The `source` field on `CandidateSkill` uses the Prisma enum type `CandidateSkillSource`.
 
 The current enum values are:
 
@@ -823,6 +855,8 @@ The application model retains CV metadata fields for legacy records. Current can
 
 ## 21. Application Status
 
+The `status` field on `Application` uses the Prisma enum type `ApplicationStatus`.
+
 The current application statuses are:
 
 ```text
@@ -955,6 +989,8 @@ Properties:
 - `updatedById` — optional reference to the user who last updated the translation;
 - `createdAt` — creation timestamp;
 - `updatedAt` — last update timestamp.
+
+The `status` field uses the Prisma enum type `ContentStatus`.
 
 The current content statuses are:
 

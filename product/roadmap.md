@@ -37,7 +37,15 @@ Actual implementation status must be verified against the frontend, backend, dat
 
 The platform is organized into the following functional areas:
 
-```text id="a6q2mz"
+```text
+MatchIT
+├── matchit-frontend
+└── matchit-backend
+```
+
+The functional roadmap is structured as follows:
+
+```text
 MatchIT
 │
 ├── Foundation
@@ -116,7 +124,7 @@ Core areas include:
 
 Supported roles:
 
-```text id="4q8f2a"
+```text
 CANDIDATE
 RECRUITER
 ADMIN
@@ -139,7 +147,7 @@ Development focus:
 
 The candidate experience is centered on the professional profile, skills, job discovery, and applications.
 
-```text id="n5v3kx"
+```text
 Candidate
    │
    ├── Profile
@@ -318,7 +326,7 @@ Applications connect candidates and recruiters through the job application proce
 
 The intended flow is:
 
-```text id="9k1f5d"
+```text
 Candidate
     ↓
    Job
@@ -367,7 +375,7 @@ Development focus:
 
 The recruiter experience focuses on managing recruitment information within the associated company context.
 
-```text id="b3c9qw"
+```text
 Recruiter
    │
    ├── Profile
@@ -432,7 +440,7 @@ Recruiters must be able to create and manage jobs they are authorized to access.
 
 The intended workflow is:
 
-```text id="x7p2vd"
+```text
 Create Job
     ↓
 Enter Job Information
@@ -479,7 +487,7 @@ The recruiter experience should support reviewing relevant candidate information
 
 The intended workflow is:
 
-```text id="2m8v6n"
+```text
 Job
   ↓
 Relevant Candidates
@@ -518,7 +526,7 @@ Matching connects candidate profiles with job requirements.
 
 Potential matching inputs include:
 
-```text id="f4j8ts"
+```text
 Candidate
 │
 ├── Skills
@@ -612,7 +620,7 @@ Administration provides management functionality for authorized platform adminis
 
 Main areas:
 
-```text id="w6c2pa"
+```text
 Administration
 │
 ├── Users
@@ -852,7 +860,7 @@ Potential focus:
 
 The overall development direction can be summarized as follows:
 
-```text id="8n4q1z"
+```text
 Foundation
     ↓
 Authentication and Authorization
@@ -972,7 +980,7 @@ Development of MatchIT should continue by strengthening the core candidate and r
 
 The primary candidate journey remains:
 
-```text id="q3m9wb"
+```text
 Candidate
     ↓
 Profile
@@ -990,7 +998,7 @@ Application Tracking
 
 The primary recruiter journey remains:
 
-```text id="r7k2vc"
+```text
 Recruiter
     ↓
 Company Context

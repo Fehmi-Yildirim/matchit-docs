@@ -42,7 +42,7 @@ The specific hosting providers and production infrastructure are deployment choi
 
 The logical architecture is represented as follows:
 
-```text id="j0o8fb"
+```text
                  GitHub
                 /      \
                /        \
@@ -65,7 +65,7 @@ The documentation repository is maintained independently and does not need to be
 
 The repositories provide the source code for their respective application deployments.
 
-```text id="x9j6nq"
+```text
 Developer
     │
     ▼
@@ -102,7 +102,7 @@ The frontend uses environment configuration for values such as the backend API U
 
 The API base URL is configured through:
 
-```env id="yd8qsp"
+```env
 VITE_API_BASE_URL=http://localhost:3000/api/v1
 ```
 
@@ -200,7 +200,7 @@ MatchIT uses a **separate deployment model for frontend and backend applications
 
 The deployment architecture follows the separation established by the multi-repository structure:
 
-```text id="k9r2ta"
+```text
 MatchIT
 │
 ├── matchit-frontend
