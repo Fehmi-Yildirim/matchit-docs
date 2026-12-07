@@ -1,6 +1,6 @@
-﻿# IT Talent — Documentation
+﻿# MatchIT — Documentation
 
-Central documentation for the IT Talent Platform, covering its architecture, product requirements, architectural decisions, and technical implementation.
+Central documentation for the MatchIT platform, covering its architecture, product requirements, architectural decisions, and technical implementation.
 
 ## Documentation Structure
 
@@ -26,13 +26,13 @@ Central documentation for the IT Talent Platform, covering its architecture, pro
 
 ## Repositories
 
-- [Backend Repository](https://github.com/Fehmi-Yildirim/it-talent-backend)
-- [Frontend Repository](https://github.com/Fehmi-Yildirim/it-talent-frontend)
-- [Documentation Repository](https://github.com/Fehmi-Yildirim/it-talent-docs)
+- [Backend Repository](https://github.com/Fehmi-Yildirim/matchit-backend)
+- [Frontend Repository](https://github.com/Fehmi-Yildirim/matchit-frontend)
+- [Documentation Repository](https://github.com/Fehmi-Yildirim/matchit-docs)
 
 ## Project
 
-The IT Talent Platform is managed through GitHub Projects.
+The MatchIT platform is managed through GitHub Projects.
 
 This repository serves as the central source of documentation for the platform, including:
 
@@ -41,6 +41,6 @@ This repository serves as the central source of documentation for the platform, 
 - Architectural decisions
 - API, database, and security documentation
 
-Documentation must remain consistent with the current implementation of the IT Talent Platform.
+Documentation must remain consistent with the current implementation of the MatchIT platform.
 
 When the frontend or backend implementation changes, the relevant documentation should be reviewed and updated accordingly.

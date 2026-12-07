@@ -1,15 +1,15 @@
-# IT Talent Platform — Product Requirements
+# MatchIT — Product Requirements
 
 **Document:** `requirements.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Requirements  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 # 1. Purpose
 
-This document defines the functional and product requirements of the IT Talent Platform.
+This document defines the functional and product requirements of MatchIT.
 
 The platform aims to connect IT candidates and recruiters through a structured recruitment experience based on:
 
@@ -31,7 +31,7 @@ A requirement in this document does not automatically mean that the functionalit
 The platform is organized into the following functional areas:
 
 ```text
-IT Talent Platform
+MatchIT
 │
 ├── Authentication
 ├── Candidate
@@ -1000,7 +1000,7 @@ Frontend and backend validation should cover important user flows, authorization
 
 # 22. Functional Product Summary
 
-The IT Talent Platform is designed to support the following core capabilities:
+MatchIT is designed to support the following core capabilities:
 
 - user registration and authentication;
 - role-based access;
@@ -1056,9 +1056,9 @@ When implementation differs from a product requirement, update the relevant docu
 # 24. Document Information
 
 **Document:** `requirements.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Requirements  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 Related documentation:
 
@@ -1069,4 +1069,4 @@ Related documentation:
 - `vision.md`
 - `roadmap.md`
 
-This document defines product requirements and expected user experience. Technical implementation details are maintained in the corresponding architecture and API documentation.
+This document defines MatchIT product requirements and expected user experience. Technical implementation details are maintained in the corresponding architecture and API documentation.

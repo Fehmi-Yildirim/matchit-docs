@@ -2,11 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-08-12  
-**Updated:** 2026-11-09
+**Updated:** 2026-12-07
 
 ## Context
 
-The IT Talent Platform consists of three separate parts:
+MatchIT consists of three separate parts:
 
 - Frontend application
 - Backend and REST API
@@ -18,15 +18,21 @@ The project therefore needs a repository structure that separates these concerns
 
 ## Decision
 
-The IT Talent Platform uses three separate GitHub repositories:
+MatchIT uses three separate GitHub repositories:
 
-- `it-talent-frontend`
-- `it-talent-backend`
-- `it-talent-docs`
+- `matchit-frontend`
+- `matchit-backend`
+- `matchit-docs`
 
-All three repositories belong to the same IT Talent Platform but are maintained and versioned independently.
+All three repositories belong to the same MatchIT platform but are maintained and versioned independently.
 
 The frontend communicates with the backend through the REST API. The documentation repository contains the platform's technical documentation, architecture decisions, and product documentation.
+
+The repositories are:
+
+- Frontend: https://github.com/Fehmi-Yildirim/matchit-frontend
+- Backend: https://github.com/Fehmi-Yildirim/matchit-backend
+- Documentation: https://github.com/Fehmi-Yildirim/matchit-docs
 
 ## Rationale
 
@@ -57,9 +63,9 @@ Changes affecting multiple parts of the platform may require coordinated updates
 
 For example, an API contract change may require corresponding changes in:
 
-- `it-talent-backend`
-- `it-talent-frontend`
-- `it-talent-docs`
+- `matchit-backend`
+- `matchit-frontend`
+- `matchit-docs`
 
 The API documentation must remain aligned with the implemented API contract.
 
@@ -73,14 +79,14 @@ Separate repositories were chosen to maintain clear boundaries between frontend 
 
 ## Result
 
-The IT Talent Platform is maintained through three coordinated but independently versioned repositories:
+MatchIT is maintained through three coordinated but independently versioned repositories:
 
 ```text
-IT Talent Platform
+MatchIT
 │
-├── it-talent-frontend
-├── it-talent-backend
-└── it-talent-docs
+├── matchit-frontend
+├── matchit-backend
+└── matchit-docs
 ```
 
 The repositories remain separate while contributing to the same platform. Changes affecting shared functionality, particularly the REST API contract, must be coordinated across the relevant repositories.

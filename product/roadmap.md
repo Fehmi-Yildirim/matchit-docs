@@ -1,15 +1,15 @@
-# IT Talent Platform — Product Roadmap
+# MatchIT — Product Roadmap
 
 **Document:** `roadmap.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Roadmap  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 # 1. Purpose
 
-This roadmap describes the development direction and functional priorities of the IT Talent Platform.
+This roadmap describes the development direction and functional priorities of MatchIT.
 
 It translates the product vision into logical development areas and proposed implementation phases.
 
@@ -37,8 +37,8 @@ Actual implementation status must be verified against the frontend, backend, dat
 
 The platform is organized into the following functional areas:
 
-```text
-IT Talent Platform
+```text id="a6q2mz"
+MatchIT
 │
 ├── Foundation
 │   ├── Application Structure
@@ -116,7 +116,7 @@ Core areas include:
 
 Supported roles:
 
-```text
+```text id="4q8f2a"
 CANDIDATE
 RECRUITER
 ADMIN
@@ -139,7 +139,7 @@ Development focus:
 
 The candidate experience is centered on the professional profile, skills, job discovery, and applications.
 
-```text
+```text id="n5v3kx"
 Candidate
    │
    ├── Profile
@@ -318,7 +318,7 @@ Applications connect candidates and recruiters through the job application proce
 
 The intended flow is:
 
-```text
+```text id="9k1f5d"
 Candidate
     ↓
    Job
@@ -367,7 +367,7 @@ Development focus:
 
 The recruiter experience focuses on managing recruitment information within the associated company context.
 
-```text
+```text id="b3c9qw"
 Recruiter
    │
    ├── Profile
@@ -432,7 +432,7 @@ Recruiters must be able to create and manage jobs they are authorized to access.
 
 The intended workflow is:
 
-```text
+```text id="x7p2vd"
 Create Job
     ↓
 Enter Job Information
@@ -479,7 +479,7 @@ The recruiter experience should support reviewing relevant candidate information
 
 The intended workflow is:
 
-```text
+```text id="2m8v6n"
 Job
   ↓
 Relevant Candidates
@@ -518,7 +518,7 @@ Matching connects candidate profiles with job requirements.
 
 Potential matching inputs include:
 
-```text
+```text id="f4j8ts"
 Candidate
 │
 ├── Skills
@@ -612,7 +612,7 @@ Administration provides management functionality for authorized platform adminis
 
 Main areas:
 
-```text
+```text id="w6c2pa"
 Administration
 │
 ├── Users
@@ -718,7 +718,7 @@ Quality and security work should continue throughout every development phase rat
 
 **Priority:** Future
 
-AI-assisted functionality is a potential extension of the IT Talent platform.
+AI-assisted functionality is a potential extension of MatchIT.
 
 Potential capabilities include:
 
@@ -852,7 +852,7 @@ Potential focus:
 
 The overall development direction can be summarized as follows:
 
-```text
+```text id="8n4q1z"
 Foundation
     ↓
 Authentication and Authorization
@@ -968,11 +968,11 @@ Verification may include:
 
 # 26. Current Product Direction
 
-Development of IT Talent should continue by strengthening the core candidate and recruiter experiences.
+Development of MatchIT should continue by strengthening the core candidate and recruiter experiences.
 
 The primary candidate journey remains:
 
-```text
+```text id="q3m9wb"
 Candidate
     ↓
 Profile
@@ -990,7 +990,7 @@ Application Tracking
 
 The primary recruiter journey remains:
 
-```text
+```text id="r7k2vc"
 Recruiter
     ↓
 Company Context
@@ -1024,7 +1024,7 @@ The roadmap is aligned with the following product and technical documents:
 - `../architecture/database.md`
 - `../architecture/security.md`
 
-Product vision defines the direction of IT Talent.
+Product vision defines the direction of MatchIT.
 
 Product requirements define the expected functional behavior.
 
@@ -1037,10 +1037,10 @@ Technical documentation describes the architecture and implementation.
 # 28. Document Status
 
 **Document:** `roadmap.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Roadmap  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
-This document defines the development direction and priorities of the IT Talent Platform.
+This document defines the development direction and priorities of MatchIT.
 
 Roadmap priorities and phases may change as implementation progresses and product requirements evolve.

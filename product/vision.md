@@ -1,15 +1,15 @@
-# IT Talent Platform — Product Vision
+# MatchIT — Product Vision
 
 **Document:** `vision.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Vision  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 # 1. Product Vision
 
-IT Talent is a digital platform for the IT labor market that aims to connect IT professionals and recruiters through structured professional profiles, skills, job opportunities, applications, and relevant matching information.
+MatchIT is a digital platform for the IT labor market that aims to connect IT professionals and recruiters through structured professional profiles, skills, job opportunities, applications, and relevant matching information.
 
 The platform organizes recruitment-related information around:
 
@@ -23,7 +23,7 @@ The platform organizes recruitment-related information around:
 - applications;
 - matching information.
 
-IT Talent aims to help candidates discover relevant IT opportunities and enables recruiters to manage vacancies, review candidate information, and handle applications.
+MatchIT aims to help candidates discover relevant IT opportunities and enables recruiters to manage vacancies, review candidate information, and handle applications.
 
 The long-term vision is to make the connection between IT talent and recruitment opportunities more transparent, structured, and efficient.
 
@@ -31,7 +31,7 @@ The long-term vision is to make the connection between IT talent and recruitment
 
 # 2. Product Concept
 
-The core concept of IT Talent is connecting candidate profiles with job opportunities.
+The core concept of MatchIT is connecting candidate profiles with job opportunities.
 
 ```text
 Candidate Profile
@@ -60,7 +60,7 @@ The exact matching functionality depends on the implemented matching services an
 
 # 3. User Roles
 
-IT Talent supports three primary user roles:
+MatchIT supports three primary user roles:
 
 ```text
 CANDIDATE
@@ -70,7 +70,7 @@ ADMIN
 
 ## 3.1 Candidates
 
-Candidates use IT Talent to manage their professional information and explore IT job opportunities.
+Candidates use MatchIT to manage their professional information and explore IT job opportunities.
 
 The candidate experience includes:
 
@@ -92,7 +92,7 @@ The candidate experience includes:
 
 ## 3.2 Recruiters
 
-Recruiters use IT Talent to manage recruitment activities within an associated company context.
+Recruiters use MatchIT to manage recruitment activities within an associated company context.
 
 The recruiter experience includes:
 
@@ -148,7 +148,7 @@ CV upload, extraction, and AI-assisted processing are separate capabilities and 
 
 # 5. Skills
 
-Skills are a central part of IT Talent.
+Skills are a central part of MatchIT.
 
 The platform uses structured skills to describe candidate capabilities and job requirements.
 
@@ -280,7 +280,7 @@ The existence of matching-related database models does not by itself mean that a
 
 # 9. Applications
 
-IT Talent supports the connection between candidates and recruiters through job applications.
+MatchIT supports the connection between candidates and recruiters through job applications.
 
 ```text
 Candidate
@@ -356,7 +356,7 @@ Company relationships help maintain a clear separation between recruitment activ
 
 # 12. Dashboards
 
-IT Talent aims to provide role-specific dashboard experiences.
+MatchIT aims to provide role-specific dashboard experiences.
 
 ## 12.1 Candidate Dashboard
 
@@ -394,7 +394,7 @@ Dashboard content depends on the available backend data and implemented frontend
 
 # 13. Authentication and Access
 
-IT Talent provides authentication and role-based access.
+MatchIT provides authentication and role-based access.
 
 The platform supports three roles:
 
@@ -420,7 +420,7 @@ Public registration must not allow unauthorized assignment of administrative pri
 
 # 14. Multilingual Platform
 
-IT Talent supports multiple languages in the user interface.
+MatchIT supports multiple languages in the user interface.
 
 The supported languages are:
 
@@ -439,7 +439,7 @@ New user-facing functionality should include translations for all supported lang
 
 # 15. AI-Assisted Functionality
 
-AI-assisted functionality is a potential extension of the IT Talent platform.
+AI-assisted functionality is a potential extension of the MatchIT platform.
 
 The product direction allows for future AI-assisted processing of structured recruitment information, such as:
 
@@ -473,7 +473,7 @@ AI-generated information should support human decision-making rather than automa
 
 # 16. Administration
 
-IT Talent includes an administrative role for authorized platform management.
+MatchIT includes an administrative role for authorized platform management.
 
 The intended administration experience may include:
 
@@ -495,10 +495,10 @@ The exact administrative capabilities depend on the implemented application func
 
 # 17. Platform Structure
 
-The main IT Talent product domains are:
+The main MatchIT product domains are:
 
 ```text
-IT Talent
+MatchIT
 │
 ├── Authentication
 ├── Users
@@ -568,7 +568,7 @@ Matching information should be understandable and based on identifiable criteria
 
 ## 19.1 Value for Candidates
 
-IT Talent aims to provide candidates with:
+MatchIT aims to provide candidates with:
 
 - a structured professional IT profile;
 - skill management;
@@ -580,7 +580,7 @@ IT Talent aims to provide candidates with:
 
 ## 19.2 Value for Recruiters
 
-IT Talent aims to provide recruiters with:
+MatchIT aims to provide recruiters with:
 
 - recruiter and company context;
 - job management;
@@ -591,7 +591,7 @@ IT Talent aims to provide recruiters with:
 
 ## 19.3 Value for Administrators
 
-IT Talent aims to provide administrators with:
+MatchIT aims to provide administrators with:
 
 - user management;
 - permitted role management;
@@ -602,7 +602,7 @@ IT Talent aims to provide administrators with:
 
 # 20. Current Product Direction
 
-The current IT Talent product is centered on the following domains:
+The current MatchIT product is centered on the following domains:
 
 - authentication;
 - candidate profiles;
@@ -627,7 +627,7 @@ The current implementation status of individual features is maintained through t
 
 # 21. Vision Statement
 
-**IT Talent connects IT professionals and recruiters through structured professional profiles, skills, job opportunities, applications, and relevant matching information.**
+**MatchIT connects IT professionals and recruiters through structured professional profiles, skills, job opportunities, applications, and relevant matching information.**
 
 The platform aims to make IT recruitment more structured, transparent, and accessible for both candidates and recruiters.
 
@@ -636,9 +636,9 @@ The platform aims to make IT recruitment more structured, transparent, and acces
 # 22. Document Status
 
 **Document:** `vision.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Product Vision  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 Related documentation:
 
@@ -648,7 +648,7 @@ Related documentation:
 - `../architecture/database.md`
 - `../architecture/security.md`
 
-This document defines the product vision and intended direction of IT Talent.
+This document defines the product vision and intended direction of MatchIT.
 
 Functional requirements are described in `requirements.md`.
 

@@ -1,28 +1,28 @@
-# IT Talent Platform — Security Architecture
+# MatchIT — Security Architecture
 
 **Document:** `security.md`  
-**Version:** `0.5.0`  
+**Version:** `0.6.0`  
 **Status:** Accepted  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 ## 1. Purpose
 
-This document describes the security architecture of the IT Talent Platform.
+This document describes the security architecture of MatchIT.
 
 Security is enforced primarily by the backend and applies to authentication, authorization, validation, API access, database access, and the protection of user and recruitment data.
 
 The platform uses:
 
-- React and Vite for the frontend;
-- NestJS for the backend;
+- React, TypeScript, and Vite for the frontend;
+- NestJS and TypeScript for the backend;
 - Prisma ORM for database access;
 - PostgreSQL as the relational database.
 
 The NestJS backend is the authoritative security boundary between the frontend and persistent application data.
 
-This document distinguishes between implemented backend security mechanisms, architectural principles, and production security requirements.
+This document distinguishes between implemented backend security mechanisms, architectural principles, and production security requirements. The actual implementation in the backend repository remains authoritative.
 
 ---
 
@@ -36,11 +36,12 @@ The platform follows these principles:
 - Incoming API data is validated before processing.
 - Database access is restricted to the backend.
 - Passwords are stored as secure password hashes.
-- Sensitive database fields are not exposed directly through API responses.
+- Sensitive database fields are not exposed through API responses.
 - Secrets remain server-side.
 - Resource ownership is enforced by backend business logic.
 - Access is granted according to the principle of least privilege.
 - Security-sensitive operations are protected against abuse.
+- Personal and recruitment data is accessible only to authorized users and processes.
 
 Security controls must be applied consistently across the application rather than relying on frontend behavior.
 
@@ -62,8 +63,9 @@ NestJS Backend
  |
  ├── Authentication
  ├── Authorization
- ├── Validation
+ ├── Request Validation
  ├── Business Logic
+ ├── Resource Ownership
  └── API Access Control
  |
  ▼
@@ -106,6 +108,8 @@ Client-side validation improves the user experience, while authoritative validat
 
 Hiding a navigation item or restricting a frontend route does not replace backend access control.
 
+The frontend must not contain database credentials, JWT signing secrets, or other server-side secrets.
+
 ---
 
 ## 5. Backend Security Boundary
@@ -126,6 +130,8 @@ The NestJS backend is responsible for:
 Security-sensitive decisions must be made on the server.
 
 Every protected operation must verify the authenticated user and the permissions required for the requested resource and action.
+
+Controllers, guards, services, DTOs, and response mapping must work together to enforce these boundaries.
 
 ---
 
@@ -151,6 +157,14 @@ Public endpoints, such as health checks and permitted authentication operations,
 
 The API contract is documented separately in `architecture/api.md`.
 
+The backend also exposes Swagger documentation at:
+
+```text
+/api/docs
+```
+
+Swagger availability and access should be reviewed for production deployments. API documentation should not unintentionally expose sensitive operational information.
+
 ---
 
 ## 7. Authentication
@@ -164,7 +178,7 @@ The documented authentication stack includes:
 - Passport JWT;
 - Argon2 password hashing.
 
-User passwords are stored as password hashes rather than plaintext passwords.
+User passwords must be stored as password hashes rather than plaintext passwords.
 
 Conceptually:
 
@@ -186,6 +200,8 @@ Password hashes are internal security data and must never be returned through no
 Authentication tokens must be validated by the backend before protected operations are performed.
 
 Token expiration, signing configuration, and secret management must follow the backend authentication implementation and production configuration.
+
+The backend also provides a demo-login operation. Its availability and permitted use must be controlled according to the deployment environment. Demo authentication must not provide unintended access to real user data or administrative privileges.
 
 ---
 
@@ -210,17 +226,23 @@ Candidate-specific security boundaries include:
 - own profile;
 - own candidate information;
 - own applications;
-- candidate-related skills and matching information where access is supported.
+- own CV information and uploaded CV files;
+- candidate-related skills;
+- candidate matching information where access is supported.
 
 ### Recruiter
 
 Recruiters may access recruiter functionality and resources associated with their authorized recruiter and company context.
 
-Access to company information, jobs, and applications must be checked by the backend.
+Access to company information, jobs, matching results, and applications must be checked by the backend.
+
+Recruiters must not be able to access candidate information or application documents outside their authorized scope.
 
 ### Admin
 
-Administrators may access administrative functionality, such as user and skill management, according to the implemented permission rules.
+Administrators may access administrative functionality according to the implemented permission rules.
+
+Administrative functionality may include user, skill, content, and platform-setting management.
 
 Administrative privileges must not be granted through untrusted client input.
 
@@ -246,22 +268,32 @@ Where an endpoint represents the authenticated user's own resource, ownership sh
 For example:
 
 ```text
-PATCH /api/v1/candidates/me
+PATCH /api/v1/users/me
 ```
 
-should operate on the candidate associated with the authenticated account rather than relying on a client-provided user identifier.
+must operate on the authenticated user's account rather than relying on an arbitrary client-provided user identifier.
+
+The same principle applies to candidate-specific endpoints, including:
+
+```text
+GET /api/v1/candidates/me/skills
+POST /api/v1/candidates/me/cv
+GET /api/v1/matches/me
+```
 
 For resources identified by a URL parameter, the backend must verify that the authenticated user is authorized to access and modify the referenced resource.
 
 This protects against insecure direct object reference vulnerabilities and unauthorized cross-account access.
 
+Ownership checks must also apply to file access, applications, matching results, and recruiter-specific resources.
+
 ---
 
 ## 10. Input Validation
 
-The backend uses NestJS `ValidationPipe` for API request validation.
+The backend uses NestJS validation mechanisms for API request validation.
 
-The global validation configuration includes:
+The global validation configuration is documented as including:
 
 ```text
 whitelist: true
@@ -276,11 +308,13 @@ This provides:
 - rejection of unexpected properties;
 - protection against accepting fields that are not part of an endpoint's DTO.
 
-API endpoints use explicit DTOs for operations such as authentication, users, candidates, skills, companies, jobs, and job requirements.
+API endpoints use explicit DTOs for supported operations, including authentication, users, candidates, skills, companies, jobs, and related domain operations.
 
 Validation takes place before business logic is executed.
 
 DTO validation does not replace authorization checks or domain-specific business validation. Both must be applied where required.
+
+File uploads require additional validation, including checks appropriate to the permitted file types, file size, and storage behavior.
 
 ---
 
@@ -294,7 +328,7 @@ The `CORS_ORIGIN` environment variable defines trusted frontend origins.
 
 Credentialed requests must use explicitly trusted origins.
 
-Production deployments must configure the intended frontend origin explicitly. Wildcard origin access is not appropriate for the production configuration.
+Production deployments must configure the intended frontend origin explicitly. Wildcard origin access is not appropriate for a production configuration that uses credentials.
 
 CORS is a browser access-control mechanism. It does not replace authentication, authorization, or server-side request validation.
 
@@ -333,13 +367,15 @@ They must not be:
 
 Database access must be restricted to the backend application and authorized operational processes.
 
+Database permissions should follow the principle of least privilege.
+
 ---
 
 ## 13. Database Integrity
 
 The database uses structured identifiers and relational constraints to maintain data integrity.
 
-Relationships between entities such as users, candidates, recruiters, companies, skills, jobs, and job requirements are managed through the Prisma schema and database migrations.
+Relationships between entities such as users, candidates, recruiters, companies, skills, jobs, applications, and matching data are managed through the Prisma schema and database migrations.
 
 Dedicated relation models are used for domain relationships where required, such as:
 
@@ -350,11 +386,13 @@ Database constraints provide an additional layer of protection against invalid r
 
 Database integrity does not replace application-level authorization. A valid database relationship does not automatically mean that a user is permitted to access the related record.
 
+The Prisma schema and migrations in the backend repository are the authoritative sources for the current database structure.
+
 ---
 
 ## 14. Sensitive Data
 
-The platform processes personal and professional information, including:
+MatchIT processes personal and professional information, including:
 
 - email addresses;
 - candidate profiles;
@@ -364,7 +402,8 @@ The platform processes personal and professional information, including:
 - work preferences;
 - company information;
 - job information;
-- applications.
+- applications;
+- CV files and related metadata.
 
 API responses must expose only information appropriate to the authenticated user and requested operation.
 
@@ -372,7 +411,7 @@ Database entities must not automatically be treated as public API response objec
 
 Response DTOs or explicit response mapping should be used to exclude sensitive and internal fields.
 
-Access to personal information must follow the backend authorization rules and the principle of least privilege.
+Access to personal information and uploaded documents must follow backend authorization rules and the principle of least privilege.
 
 ---
 
@@ -407,6 +446,8 @@ This keeps the database model separate from the public API contract.
 
 Response mapping must be reviewed whenever database entities or API response structures change.
 
+File download endpoints must also verify authorization before returning file contents or file references.
+
 ---
 
 ## 16. Error Handling
@@ -427,7 +468,7 @@ Errors should use predictable HTTP responses and messages appropriate to the API
 
 Detailed diagnostic information may be recorded in appropriately protected server-side logs, but must not be exposed to clients.
 
-Error logging must avoid recording passwords, authentication tokens, and other sensitive request data.
+Error logging must avoid recording passwords, authentication tokens, CV contents, and other sensitive request data.
 
 ---
 
@@ -527,7 +568,7 @@ POST /api/v1/auth/login
 POST /api/v1/auth/register
 ```
 
-The environment configuration includes:
+The documented environment configuration includes:
 
 ```text
 AUTH_LOGIN_TTL_MS=60000
@@ -547,7 +588,52 @@ Production deployments should review rate-limit settings and account for reverse
 
 ---
 
-## 22. Data Privacy
+## 22. File Upload and CV Security
+
+MatchIT supports candidate CV operations.
+
+CV upload and retrieval introduce additional security requirements because uploaded files may contain sensitive personal information.
+
+The backend must:
+
+- authenticate users before accepting protected uploads;
+- verify that users can upload or manage only their own CVs;
+- validate file size and permitted file types;
+- avoid trusting client-provided filenames or MIME types without validation;
+- store files outside publicly accessible application paths where appropriate;
+- prevent unauthorized access to uploaded files;
+- avoid exposing internal storage paths;
+- apply configured retention and deletion rules.
+
+CV download operations must verify the requesting user's authorization before returning a file.
+
+The platform provides CV retention settings through the backend API. Retention configuration and deletion behavior must be handled server-side and reviewed against applicable privacy requirements.
+
+The exact storage provider, scanning mechanism, and retention implementation must be documented according to the deployed configuration.
+
+---
+
+## 23. Content Management Security
+
+MatchIT includes content-management functionality with public content retrieval and administrative content operations.
+
+Public content endpoints should expose only content that is intended to be publicly available and published.
+
+Administrative content operations must require the appropriate backend authorization.
+
+The backend must verify permissions for operations such as:
+
+- creating content;
+- updating translations;
+- changing publication status;
+- publishing and unpublishing content;
+- deleting translations or content records.
+
+A frontend administrative interface or hidden navigation item is not an authorization control.
+
+---
+
+## 24. Data Privacy
 
 The platform handles personal and professional recruitment information.
 
@@ -563,13 +649,13 @@ Security controls support privacy principles such as:
 
 Privacy and GDPR requirements apply to the handling of candidate and recruiter data.
 
-The platform's data model, operational procedures, and privacy policies should remain aligned with applicable legal requirements.
+The platform's data model, operational procedures, CV retention behavior, and privacy policies should remain aligned with applicable legal requirements.
 
 Technical access controls alone do not establish full GDPR compliance.
 
 ---
 
-## 23. Security Testing
+## 25. Security Testing
 
 Security-sensitive functionality should be covered by automated tests where applicable.
 
@@ -585,7 +671,11 @@ Important test areas include:
 - sensitive response fields;
 - database relationship integrity;
 - authentication rate limiting;
-- unauthorized access to other users' resources.
+- unauthorized access to other users' resources;
+- CV upload validation;
+- unauthorized CV downloads;
+- administrative content access;
+- administrative settings access.
 
 Tests should verify both successful access by authorized users and rejection of unauthorized requests.
 
@@ -593,7 +683,7 @@ Security tests should be maintained as the API and domain model evolve.
 
 ---
 
-## 24. Security Development Principle
+## 26. Security Development Principle
 
 The platform follows:
 
@@ -614,7 +704,7 @@ Security-sensitive changes should be reviewed for their impact on authentication
 
 ---
 
-## 25. Relationship with Other Architecture Documents
+## 27. Relationship with Other Architecture Documents
 
 This document is aligned with:
 
@@ -637,11 +727,11 @@ When a security-sensitive architectural decision changes, the relevant documenta
 
 ---
 
-## 26. Security Status
+## 28. Security Status
 
 **Security Architecture: ACCEPTED**
 
-The IT Talent Platform uses backend-enforced authentication, authorization, validation, database access control, and protected handling of application data as core security principles.
+MatchIT uses backend-enforced authentication, authorization, validation, database access control, and protected handling of application data as core security principles.
 
 The backend remains the authoritative security boundary for the platform.
 

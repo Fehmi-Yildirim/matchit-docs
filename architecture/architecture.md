@@ -1,15 +1,15 @@
-# IT Talent Platform — System Architecture
+# MatchIT — System Architecture
 
 **Document:** `architecture.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Architecture Baseline  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 # 1. Purpose
 
-This document describes the system architecture of the IT Talent Platform and establishes a technical overview of its frontend, backend, database, API, and application responsibilities.
+This document describes the system architecture of MatchIT and establishes a technical overview of its frontend, backend, database, API, and application responsibilities.
 
 The platform is built around the following technologies:
 
@@ -25,13 +25,13 @@ The platform is built around the following technologies:
 
 The architecture supports the platform's Candidate, Recruiter, and Admin experiences.
 
-This document describes the known architectural structure. Detailed implementation contracts and domain-specific information are maintained in the corresponding architecture and product documents.
+This document describes the known architectural structure based on the current frontend and backend repositories. Detailed implementation contracts and domain-specific information are maintained in the corresponding architecture and product documents.
 
 ---
 
 # 2. Architecture Overview
 
-The platform follows a frontend/backend architecture with a relational database.
+MatchIT follows a frontend/backend architecture with a relational database.
 
 ```text
 User
@@ -70,32 +70,40 @@ The frontend does not access PostgreSQL directly. All application data access is
 The frontend uses:
 
 - React 19
-- React DOM
+- React DOM 19
 - Vite 8
-- TypeScript
-- React Router
+- TypeScript 6
+- React Router 7
 - Oxlint
 - Prettier
-- Vitest and Testing Library
+- Vitest 4
+- Testing Library
 
 The application also uses:
 
 - TipTap for rich-text editing functionality
 - DOMPurify for HTML sanitization
+- Lucide React for icons
 - An internationalization system for language-specific interface text
 
-The frontend contains the application pages, reusable components, product features, services, configuration, types, and internationalization functionality.
+The frontend contains application pages, reusable components, product features, services, configuration, types, and internationalization functionality.
+
+The frontend dependencies and scripts are defined in `package.json`.
 
 ## 3.2 Backend
 
 The backend uses:
 
-- NestJS
+- NestJS 11
 - TypeScript
-- Prisma
+- Prisma 7
 - PostgreSQL
 - REST API
-- JWT-based authentication
+- Passport and JWT authentication
+- Argon2 for password hashing
+- class-validator and class-transformer for request validation
+- NestJS Throttler for rate limiting
+- NestJS Swagger for API documentation
 
 The backend is structured as a modular NestJS application.
 
@@ -106,6 +114,8 @@ It uses environment configuration, request validation, and rate limiting for sel
 PostgreSQL is the primary application database.
 
 Prisma provides database access and schema management for the NestJS backend.
+
+The database schema includes domain models for users, candidates, recruiters, companies, jobs, skills, job requirements, matches, applications, system settings, and content.
 
 The database model and relationships are documented separately in `architecture/database.md`.
 
@@ -118,24 +128,30 @@ The project is divided into three GitHub repositories:
 ```text
 GitHub
 │
-├── it-talent-frontend
-├── it-talent-backend
-└── it-talent-docs
+├── matchit-frontend
+├── matchit-backend
+└── matchit-docs
 ```
 
 Each repository has a separate responsibility.
 
-### `it-talent-frontend`
+### `matchit-frontend`
 
 Contains the React/Vite application, including the user interface, frontend features, routing, API services, and internationalization.
 
-### `it-talent-backend`
+Repository: https://github.com/Fehmi-Yildirim/matchit-frontend
+
+### `matchit-backend`
 
 Contains the NestJS API, application modules, backend business logic, authentication, authorization, and database integration.
 
-### `it-talent-docs`
+Repository: https://github.com/Fehmi-Yildirim/matchit-backend
+
+### `matchit-docs`
 
 Contains product documentation, architecture documentation, API and security documentation, and Architecture Decision Records.
+
+Repository: https://github.com/Fehmi-Yildirim/matchit-docs
 
 ---
 
@@ -164,23 +180,28 @@ src/
 
 The application starts through `main.tsx`.
 
-The current provider setup includes:
+The current provider and routing setup is:
 
 ```text
-I18nProvider
-     │
-     ▼
+React StrictMode
+       │
+       ▼
 AuthProvider
-     │
-     ▼
+       │
+       ▼
 RouterProvider
+       │
+       ▼
+Application Routes
 ```
 
-These providers establish the shared internationalization, authentication, and routing context for the application.
+`AuthProvider` establishes the shared authentication context. `RouterProvider` renders the application using the configured React Router routes.
+
+Internationalization functionality is organized in the frontend's `i18n` area.
 
 ## 5.2 App
 
-The `app` area contains application-level functionality and configuration.
+The `app` area contains application-level functionality, including route configuration and application-level setup.
 
 ## 5.3 Components
 
@@ -204,6 +225,8 @@ Services provide communication between the frontend and backend API.
 
 The frontend uses a configurable API base URL rather than accessing the database directly.
 
+The Vite development configuration also proxies `/api` requests to the local backend at `http://localhost:3000`.
+
 ## 5.7 Types
 
 Frontend TypeScript types define the data structures used by the application.
@@ -213,6 +236,8 @@ Frontend TypeScript types define the data structures used by the application.
 The frontend uses Vitest and Testing Library for testing.
 
 Oxlint and Prettier support code quality and consistent formatting.
+
+The frontend build runs TypeScript project checks before producing the Vite build.
 
 ---
 
@@ -224,10 +249,10 @@ The frontend is responsible for:
 - Navigation and routing
 - Forms and user interaction
 - Search and filtering interfaces
-- Sorting and pagination interfaces
+- Sorting and pagination interfaces where supported
 - Displaying candidate, recruiter, and job information
 - Displaying dashboards
-- Language selection
+- Language selection and translated interface text
 - Communicating with the backend API
 
 Business-critical rules and authorization decisions remain the responsibility of the backend.
@@ -238,14 +263,12 @@ Business-critical rules and authorization decisions remain the responsibility of
 
 The frontend contains a shared internationalization system.
 
-Current languages are:
+The supported interface languages are:
 
 - English
 - Dutch
 
-English is the default language.
-
-The translation system provides language-specific interface text and English fallback behavior.
+The translation system provides language-specific interface text and fallback behavior.
 
 Conceptually:
 
@@ -262,13 +285,15 @@ Language
 
 User-facing functionality should use the translation system rather than hard-coded interface text wherever applicable.
 
+The internationalization implementation is maintained in the frontend repository.
+
 ---
 
 # 8. Backend Architecture
 
 The backend is implemented with NestJS and follows a modular application structure.
 
-The application module currently registers the following functional modules:
+The current application module registers the following functional modules:
 
 ```text
 src/
@@ -277,17 +302,19 @@ src/
 ├── auth/
 ├── candidates/
 ├── companies/
+├── content/
 ├── dashboard/
 ├── database/
 ├── health/
 ├── jobs/
+├── matching/
 ├── recruiters/
 ├── settings/
 ├── skills/
 └── users/
 ```
 
-The backend also includes shared functionality and infrastructure components.
+The backend also includes shared configuration, infrastructure, and application-level functionality.
 
 The modular structure separates related domain responsibilities while keeping the application within one NestJS backend.
 
@@ -306,8 +333,10 @@ The backend is responsible for:
 - Job functionality
 - Application functionality
 - Skills management
+- Matching functionality
 - Dashboard-related functionality
-- Settings
+- Content management
+- System settings
 - Request validation
 - Database operations
 - API responses
@@ -324,7 +353,9 @@ The presence of a registered module does not necessarily mean that every planned
 
 Authentication is handled by the backend.
 
-The current authentication architecture uses JWT-based authentication.
+The current authentication architecture uses JWT-based authentication with Passport integration.
+
+Passwords are hashed using Argon2 before being stored.
 
 Conceptually, the authentication flow is:
 
@@ -341,19 +372,25 @@ NestJS Authentication Module
 Credential Verification
  │
  ▼
+Argon2 Password Verification
+ │
+ ▼
 JWT Authentication
  │
  ▼
 Authenticated API Requests
 ```
 
-The backend uses password hashing for stored passwords.
-
-Authenticated API requests are handled through backend authentication mechanisms.
-
 Authentication configuration is managed through environment variables.
 
 The backend also applies rate limiting to selected login and registration operations.
+
+The current example configuration defines:
+
+- Login: 5 requests per 60 seconds
+- Registration: 3 requests per 60 seconds
+
+These values are configuration defaults and may differ between environments.
 
 ---
 
@@ -368,6 +405,8 @@ CANDIDATE
 RECRUITER
 ADMIN
 ```
+
+These roles are defined in the Prisma user model.
 
 Authorization is enforced by the backend.
 
@@ -391,9 +430,28 @@ However, frontend restrictions are not considered a security boundary. The backe
 
 # 12. User Architecture
 
-Users are represented by the backend user model.
+Users are represented by the backend `User` model.
 
-A user contains authentication and role-related information.
+The current model includes:
+
+- Unique email address
+- Password hash
+- First and last name
+- User role
+- User status
+- Demo-account indicator
+- Creation and update timestamps
+
+A user can be associated with a candidate profile or recruiter profile.
+
+The current user statuses are:
+
+```text
+ACTIVE
+PENDING
+SUSPENDED
+DELETED
+```
 
 The user architecture supports the platform's main roles:
 
@@ -401,23 +459,26 @@ The user architecture supports the platform's main roles:
 - Recruiter
 - Admin
 
-User-related operations are exposed through backend API functionality.
-
 Detailed user and profile relationships are documented in `architecture/database.md`.
 
 ---
 
 # 13. Candidate Architecture
 
-Candidate functionality is connected to the authenticated user and candidate profile flow.
+Candidate functionality is connected to the authenticated user through a candidate profile.
 
-The candidate experience is designed around:
+The current candidate model includes information such as:
 
-- Professional profile information
-- Skills
-- Job discovery
-- Matching information
-- Applications
+- Professional headline
+- Summary
+- Location
+- Salary expectations
+- Currency
+- Availability date
+- Remote preference
+- CV metadata and retention consent
+
+Candidate profiles are also connected to candidate skills, matches, and applications.
 
 Conceptually:
 
@@ -428,24 +489,52 @@ User
 Candidate Profile
  │
  ├── Professional Information
- ├── Skills
- ├── Preferences
+ ├── Candidate Skills
+ ├── CV Information
+ ├── Matches
  └── Applications
 ```
 
 The candidate profile provides the foundation for candidate-facing functionality.
 
-The exact fields and relationships are defined by the database model and documented separately.
+The exact fields and relationships are defined by the database model.
 
 ---
 
 # 14. Skills Architecture
 
-Skills are a central domain concept within IT Talent.
+Skills are a central domain concept within MatchIT.
 
 The platform maintains structured skill information.
 
-Candidate skills connect candidates with skills:
+The current database model defines skill categories such as:
+
+- Frontend
+- Backend
+- Fullstack
+- Mobile
+- DevOps
+- Cloud
+- Data
+- AI/ML
+- Security
+- Database
+- Testing
+- Project Management
+- Design
+- Other
+
+Candidate skills connect candidates with skills and can include:
+
+- Proficiency level
+- Years of experience
+- Source
+- Confidence
+- Verification status
+
+Candidate skill sources include self-reported information, CV extraction, AI extraction, assessments, and recruiter confirmation.
+
+Jobs can also be associated with structured skill requirements:
 
 ```text
 Candidate
@@ -454,19 +543,18 @@ Candidate
 Candidate Skills
     │
     ▼
-Skill
+   Skill
+    ▲
+    │
+Job Requirements
+    ▲
+    │
+   Job
 ```
 
-Jobs can also be associated with structured skill requirements:
+Job requirements can include a minimum skill level, a required indicator, and an optional weight.
 
-```text
-Job
- │
- ├── Required Skills
- └── Preferred Skills
-```
-
-Skills are managed through backend functionality and administration-related workflows.
+The exact operations and workflows are defined by the backend implementation.
 
 ---
 
@@ -474,18 +562,45 @@ Skills are managed through backend functionality and administration-related work
 
 Jobs represent IT vacancies managed through the recruiter experience.
 
-The job domain is designed to support structured information such as:
+The current job model includes:
 
 - Title
 - Description
 - Company
+- Creating recruiter
 - Location
-- Work mode
 - Employment type
-- Salary
-- Required skills
-- Preferred skills
+- Work mode
+- Salary range
+- Currency
 - Status
+- Publication date
+- Expiration date
+
+The supported employment types include:
+
+- Full-time
+- Part-time
+- Contract
+- Freelance
+- Internship
+
+The supported work modes include:
+
+- Remote
+- Hybrid
+- On-site
+- Flexible
+
+The current job statuses are:
+
+```text
+DRAFT
+PUBLISHED
+PAUSED
+CLOSED
+ARCHIVED
+```
 
 Conceptually:
 
@@ -497,7 +612,9 @@ Job
    │
    ├── Job Information
    ├── Required Skills
-   └── Preferred Skills
+   ├── Preferred / Optional Requirements
+   ├── Matches
+   └── Applications
 ```
 
 The actual fields, relationships, and supported operations are defined by the backend implementation.
@@ -508,7 +625,16 @@ The actual fields, relationships, and supported operations are defined by the ba
 
 Jobs are associated with a company context.
 
-The company domain connects recruiter activity with company and job information.
+The current company model includes:
+
+- Name
+- Unique slug
+- Website
+- Description
+- Location
+- Creation and update timestamps
+
+Companies are related to recruiters and jobs.
 
 Conceptually:
 
@@ -519,7 +645,7 @@ Recruiter
 Company
     │
     ▼
-Jobs
+   Jobs
 ```
 
 Company-related functionality is part of the recruiter experience.
@@ -532,7 +658,21 @@ The database documentation defines the detailed relationships.
 
 Matching connects candidate information with job information.
 
-The matching concept can use structured data from both sides:
+The current database model contains a dedicated `Match` entity connecting a candidate and a job.
+
+A match can store:
+
+- Overall score
+- Skill score
+- Experience score
+- Location score
+- Salary score
+- Availability score
+- Preference score
+- Explanation data
+- Calculation timestamp
+
+Conceptually:
 
 ```text
 Candidate
@@ -551,9 +691,9 @@ Candidate
       Job
 ```
 
-Matching information is part of the platform's product domain.
+The database structure supports storing multiple matching dimensions.
 
-The exact matching algorithm, scoring model, and implementation status should be documented separately when confirmed by the backend implementation.
+The exact matching algorithm, scoring model, calculation triggers, and implementation status should be documented separately when confirmed by the backend implementation.
 
 ---
 
@@ -561,25 +701,41 @@ The exact matching algorithm, scoring model, and implementation status should be
 
 Applications connect candidates with jobs.
 
+The current `Application` model contains:
+
+- Job reference
+- Candidate reference
+- Optional cover letter
+- Application status
+- Creation and update timestamps
+
+The current application statuses are:
+
+```text
+PENDING
+REVIEWING
+ACCEPTED
+REJECTED
+WITHDRAWN
+```
+
 Conceptually:
 
 ```text
 Candidate
     │
     ▼
-Job
-    │
-    ▼
 Application
+    ▲
     │
-    ├── Cover Letter
-    ├── Date
-    └── Status
+   Job
 ```
 
 Application data is managed by the backend.
 
-The application domain supports status-based workflows. The exact supported status values and transition rules are defined by the current backend implementation and should be maintained in the API and database documentation.
+The database also retains legacy CV metadata on the application model to preserve existing records. Current candidate CV functionality is represented separately on the candidate model.
+
+The exact application workflows and transition rules are defined by the backend implementation.
 
 ---
 
@@ -603,7 +759,7 @@ Dashboard Dashboard Dashboard
 
 ## Candidate Dashboard
 
-The candidate dashboard is designed to present candidate-related information, such as profile information, applications, and job discovery.
+The candidate dashboard is designed to present candidate-related information, such as profile information, applications, matches, and job discovery.
 
 ## Recruiter Dashboard
 
@@ -649,13 +805,15 @@ The frontend sends supported search and filter parameters to the backend.
 
 The backend is responsible for processing the request and returning the corresponding results.
 
+The exact supported filters and query parameters are maintained in `architecture/api.md`.
+
 ---
 
 # 21. API Architecture
 
 The frontend communicates with the backend through a REST API.
 
-The backend uses the `/api/v1` API prefix.
+The backend uses the `/api/v1` global API prefix.
 
 ```text
 React + Vite
@@ -675,6 +833,8 @@ The API is the communication boundary between frontend and backend.
 
 The frontend does not directly access database tables.
 
+The frontend API base URL is configurable through environment configuration. For local development, the Vite configuration proxies `/api` requests to the backend.
+
 Detailed endpoint information is maintained in `architecture/api.md`.
 
 ---
@@ -687,9 +847,11 @@ The backend application currently registers modules for the following areas:
 - Authentication
 - Candidates
 - Companies
+- Content
 - Dashboard
 - Health
 - Jobs
+- Matching
 - Recruiters
 - Settings
 - Skills
@@ -703,11 +865,70 @@ The exact endpoints, HTTP methods, request schemas, response schemas, and author
 
 ---
 
-# 23. Database Architecture
+# 23. Content Architecture
+
+MatchIT includes a content module for managing localized content.
+
+The current database structure separates content pages from their language-specific translations.
+
+A content page can have multiple translations.
+
+Each translation includes information such as:
+
+- Locale
+- Slug
+- Title
+- Content
+- Publication status
+- Publication timestamp
+- Last updating user
+
+The current content statuses are:
+
+```text
+DRAFT
+PUBLISHED
+PRIVATE
+ARCHIVED
+```
+
+Conceptually:
+
+```text
+Content Page
+     │
+     ├── English Translation
+     │
+     └── Dutch Translation
+```
+
+This structure allows localized content to be managed independently for each language.
+
+The available public and administrative operations are documented in `architecture/api.md`.
+
+---
+
+# 24. Database Architecture
 
 PostgreSQL is used as the relational database.
 
 Prisma is used by the NestJS backend to access the database.
+
+The current Prisma schema contains models for:
+
+- User
+- Candidate
+- Recruiter
+- Company
+- Job
+- Skill
+- CandidateSkill
+- JobRequirement
+- Match
+- Application
+- SystemSetting
+- ContentPage
+- ContentTranslation
 
 The database stores structured application data used by the platform.
 
@@ -721,13 +942,13 @@ Prisma
 PostgreSQL
 ```
 
-The detailed database model, entities, relationships, and constraints are documented in:
+The detailed database model, entities, relationships, enums, indexes, and constraints are documented in:
 
 `architecture/database.md`
 
 ---
 
-# 24. Data Flow
+# 25. Data Flow
 
 A typical application request follows this flow:
 
@@ -770,17 +991,21 @@ The frontend presents the resulting response to the user.
 
 ---
 
-# 25. Validation
+# 26. Validation
 
 Input validation is handled by the backend.
 
-The backend uses request validation to ensure incoming data conforms to the expected API contracts.
+The backend uses NestJS `ValidationPipe` with the following configuration:
 
-The current validation configuration supports:
+- `whitelist: true`
+- `transform: true`
+- `forbidNonWhitelisted: true`
 
-- Whitelisting allowed properties
-- Transforming incoming values where applicable
-- Rejecting non-whitelisted properties
+This configuration:
+
+- Removes properties that are not allowed by the validation metadata.
+- Transforms incoming values where applicable.
+- Rejects requests containing non-whitelisted properties.
 
 The frontend may also provide immediate form validation to improve the user experience.
 
@@ -788,7 +1013,7 @@ Frontend validation does not replace backend validation.
 
 ---
 
-# 26. Security Architecture
+# 27. Security Architecture
 
 Security is applied across the application layers.
 
@@ -816,7 +1041,7 @@ Database
 
 Important security principles include:
 
-- Secure password hashing
+- Argon2 password hashing
 - JWT-based authentication
 - Role-based authorization
 - Server-side validation
@@ -825,8 +1050,9 @@ Important security principles include:
 - Rate limiting for selected authentication operations
 - Explicit CORS configuration
 - Secure handling of environment variables and secrets
+- Controlled CV upload configuration
 
-The backend uses trusted CORS origins configured through environment variables.
+The backend uses CORS origins configured through environment variables. Credentials are enabled, and wildcard origins are not permitted by the documented configuration.
 
 Detailed security requirements and implementation information are documented in:
 
@@ -834,7 +1060,7 @@ Detailed security requirements and implementation information are documented in:
 
 ---
 
-# 27. Backend Module Structure
+# 28. Backend Module Structure
 
 The backend uses a modular structure within one NestJS application.
 
@@ -845,10 +1071,12 @@ NestJS Application
 ├── Auth
 ├── Candidates
 ├── Companies
+├── Content
 ├── Dashboard
 ├── Database
 ├── Health
 ├── Jobs
+├── Matching
 ├── Recruiters
 ├── Settings
 ├── Skills
@@ -857,11 +1085,11 @@ NestJS Application
 
 The module structure keeps related functionality separated while allowing the application to operate as one backend.
 
-Shared functionality is organized separately from the domain modules.
+Shared functionality and infrastructure are organized separately from the domain modules.
 
 ---
 
-# 28. Frontend-to-Backend Separation
+# 29. Frontend-to-Backend Separation
 
 The application maintains a clear separation between presentation and business logic.
 
@@ -893,7 +1121,7 @@ This separation allows the frontend and backend to evolve independently while co
 
 ---
 
-# 29. Deployment Architecture
+# 30. Deployment Architecture
 
 The application is designed to run as separate frontend and backend applications.
 
@@ -922,7 +1150,7 @@ No specific production infrastructure should be assumed unless it is documented 
 
 ---
 
-# 30. Environment Configuration
+# 31. Environment Configuration
 
 Environment-specific configuration must not be committed to source control.
 
@@ -934,6 +1162,8 @@ Example:
 VITE_API_BASE_URL=http://localhost:3000/api/v1
 ```
 
+The Vite development server also proxies `/api` requests to `http://localhost:3000`.
+
 The backend uses environment configuration for application and infrastructure settings, including:
 
 ```text
@@ -944,7 +1174,18 @@ JWT_SECRET=
 CORS_ORIGIN=
 ```
 
-Additional backend configuration includes authentication rate limits and CV upload settings.
+Additional backend configuration includes:
+
+```text
+AUTH_LOGIN_TTL_MS=
+AUTH_LOGIN_LIMIT=
+AUTH_REGISTER_TTL_MS=
+AUTH_REGISTER_LIMIT=
+CV_UPLOAD_DIR=
+CV_MAX_FILE_SIZE_BYTES=
+```
+
+The backend example configuration also includes optional settings for demo data and E2E test accounts.
 
 Actual secret values must remain outside the repository.
 
@@ -952,7 +1193,7 @@ Example environment files should contain placeholders or safe development defaul
 
 ---
 
-# 31. Development Structure
+# 32. Development Structure
 
 The project uses separate repositories for frontend, backend, and documentation.
 
@@ -972,69 +1213,76 @@ The frontend communicates with the backend API.
 
 The backend communicates with PostgreSQL through Prisma.
 
+The backend repository provides scripts for installation, database setup, seeding, and local E2E testing.
+
 Changes to frontend functionality must use the backend API rather than direct database access.
 
 ---
 
-# 32. Architecture Principles
+# 33. Architecture Principles
 
-## 32.1 Separation of Responsibilities
+## 33.1 Separation of Responsibilities
 
 Frontend, backend, and database responsibilities remain clearly separated.
 
-## 32.2 Backend-Owned Business Logic
+## 33.2 Backend-Owned Business Logic
 
 Business-critical rules and authorization decisions are handled by the backend.
 
-## 32.3 API-Based Communication
+## 33.3 API-Based Communication
 
 Frontend and backend communicate through the REST API.
 
-## 32.4 Role-Based Access
+## 33.4 Role-Based Access
 
 Platform functionality is organized around Candidate, Recruiter, and Admin roles.
 
-## 32.5 Structured Data
+## 33.5 Structured Data
 
-Candidates, skills, jobs, companies, matches, and applications are represented as structured platform data.
+Candidates, skills, jobs, companies, matches, content, and applications are represented as structured platform data.
 
-## 32.6 Modular Design
+## 33.6 Modular Design
 
 Related functionality is organized into logical NestJS modules.
 
-## 32.7 Multilingual Interface
+## 33.7 Multilingual Interface
 
 User-facing functionality supports the platform's English and Dutch languages.
 
-## 32.8 Configuration Outside Source Code
+## 33.8 Configuration Outside Source Code
 
 Environment-specific configuration and secrets are managed outside committed application source code.
 
+## 33.9 Implementation-Based Documentation
+
+Architecture documentation should distinguish between implemented functionality, database structures, and planned product capabilities.
+
 ---
 
-# 33. Current Architecture Summary
+# 34. Current Architecture Summary
 
-The IT Talent Platform architecture can be summarized as follows:
+The MatchIT architecture can be summarized as follows:
 
 ```text
-                 IT Talent Platform
-                         │
-            ┌────────────┴────────────┐
-            │                         │
-         Frontend                  Backend
-            │                         │
-       React + Vite                 NestJS
-       TypeScript                   TypeScript
-       React Router                 Domain Modules
-       Oxlint                       JWT Authentication
-       Vitest                       Validation
-            │                         │
-            └──────── REST API ───────┘
-                                      │
-                                    Prisma
-                                      │
-                                      ▼
-                                 PostgreSQL
+                    MatchIT
+                       │
+          ┌────────────┴────────────┐
+          │                         │
+       Frontend                  Backend
+          │                         │
+      React 19                   NestJS 11
+      Vite 8                     TypeScript
+      TypeScript                 Domain Modules
+      React Router               JWT Authentication
+      Oxlint                     Argon2
+      Vitest                     Validation
+          │                         │
+          └─────── REST API ────────┘
+                                    │
+                                  Prisma
+                                    │
+                                    ▼
+                               PostgreSQL
 ```
 
 The main product domains include:
@@ -1050,6 +1298,7 @@ Jobs
 Matching
 Applications
 Dashboards
+Content Management
 Administration
 Internationalization
 ```
@@ -1058,13 +1307,13 @@ These domains describe the platform's functional scope. Their presence in this o
 
 ---
 
-# 34. Architecture Status
+# 35. Architecture Status
 
-**Version:** 0.3.0  
+**Version:** 0.4.0  
 **Status:** Architecture Baseline  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
-This document describes the known architecture of the IT Talent Platform.
+This document describes the known architecture of MatchIT based on the current frontend and backend repositories.
 
 Detailed implementation information is maintained in:
 

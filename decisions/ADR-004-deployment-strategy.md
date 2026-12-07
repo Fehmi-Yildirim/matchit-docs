@@ -2,11 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-08-12  
-**Updated:** 2026-11-09
+**Updated:** 2026-12-07
 
 ## Context
 
-The IT Talent Platform consists of separate frontend, backend, and documentation repositories.
+MatchIT consists of separate frontend, backend, and documentation repositories.
 
 The frontend and backend have different runtime requirements and can therefore be deployed independently.
 
@@ -18,12 +18,13 @@ The deployment architecture must support:
 - Git-based development and delivery.
 - Separate configuration for frontend and backend environments.
 - Secure handling of environment-specific configuration and secrets.
+- Controlled database schema changes and migrations.
 
 The deployment strategy should follow the separation established by the platform's multi-repository architecture.
 
 ## Decision
 
-The IT Talent Platform uses an independent deployment model for the frontend and backend.
+MatchIT uses an independent deployment model for the frontend and backend.
 
 The logical deployment architecture consists of:
 
@@ -41,7 +42,7 @@ The specific hosting providers and production infrastructure are deployment choi
 
 The logical architecture is represented as follows:
 
-```text id="n7f3qk"
+```text id="j0o8fb"
                  GitHub
                 /      \
                /        \
@@ -58,11 +59,13 @@ The logical architecture is represented as follows:
 
 The frontend and backend are separate application deployments. PostgreSQL is accessed only by the backend.
 
+The documentation repository is maintained independently and does not need to be deployed as part of either application.
+
 ## Deployment Flow
 
 The repositories provide the source code for their respective application deployments.
 
-```text id="0p1h5j"
+```text id="x9j6nq"
 Developer
     │
     ▼
@@ -99,7 +102,7 @@ The frontend uses environment configuration for values such as the backend API U
 
 The API base URL is configured through:
 
-```env id="r4o6go"
+```env id="yd8qsp"
 VITE_API_BASE_URL=http://localhost:3000/api/v1
 ```
 
@@ -117,6 +120,7 @@ The backend uses environment configuration for values such as:
 - Runtime configuration.
 - File upload configuration.
 - Rate-limiting settings.
+- CV retention settings.
 
 Sensitive values must be provided through the deployment environment or an appropriate secrets-management mechanism.
 
@@ -136,6 +140,8 @@ Database migrations must be reviewed and applied as part of the appropriate depl
 
 Production database backups and recovery procedures should be configured according to the requirements of the selected hosting environment.
 
+Database migrations and application releases must be coordinated to maintain compatibility and avoid unintended data loss or downtime.
+
 ## Environment Separation
 
 Development, testing, and production environments should use separate configuration.
@@ -147,6 +153,24 @@ In particular:
 - CORS origins must be explicitly configured for the relevant frontend environments.
 - Production configuration must not rely on development defaults.
 - Environment-specific settings must be maintained outside committed source code.
+- Test data and production data must remain appropriately separated.
+
+## Security and Operations
+
+Production deployments should follow the platform's security architecture.
+
+Important requirements include:
+
+- HTTPS for public frontend and API communication.
+- Restricted access to the PostgreSQL database.
+- Secure storage of backend secrets.
+- Explicit CORS configuration.
+- Appropriate logging and monitoring.
+- Database backup and recovery procedures.
+- Controlled application and database updates.
+- Appropriate retention and deletion of uploaded CV data.
+
+The actual implementation of these requirements depends on the selected hosting and operational infrastructure.
 
 ## Consequences
 
@@ -159,6 +183,7 @@ In particular:
 - Changes to one application do not require bundling the other application into the same deployment artifact.
 - Hosting providers can be selected independently for frontend and backend requirements.
 - Environment-specific configuration can be managed separately.
+- The documentation repository remains independent of application deployment.
 
 ### Negative
 
@@ -167,11 +192,28 @@ In particular:
 - Separate deployments introduce additional configuration and operational responsibilities.
 - Database migrations and application releases must be coordinated to avoid compatibility problems.
 - Monitoring, backups, security updates, and recovery procedures must be managed for the relevant deployment services.
+- Independent deployment pipelines require appropriate testing and release procedures.
 
 ## Result
 
-The IT Talent Platform uses a **separate deployment model for frontend and backend applications**, connected through the versioned REST API and backed by PostgreSQL.
+MatchIT uses a **separate deployment model for frontend and backend applications**, connected through the versioned REST API and backed by PostgreSQL.
 
-The deployment architecture follows the separation established by the multi-repository structure.
+The deployment architecture follows the separation established by the multi-repository structure:
+
+```text id="k9r2ta"
+MatchIT
+│
+├── matchit-frontend
+│      └── React + Vite
+│
+├── matchit-backend
+│      └── NestJS + Prisma
+│              │
+│              ▼
+│          PostgreSQL
+│
+└── matchit-docs
+       └── Technical and product documentation
+```
 
 The specific hosting providers, production infrastructure, and CI/CD implementation remain environment-dependent and must be documented separately when they are established.

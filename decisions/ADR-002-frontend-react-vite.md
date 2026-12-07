@@ -2,11 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-08-12  
-**Updated:** 2026-11-09
+**Updated:** 2026-12-07
 
 ## Context
 
-The IT Talent Platform requires a web application for candidates, recruiters, and administrators.
+MatchIT requires a web application for candidates, recruiters, and administrators.
 
 The frontend provides the user interface for:
 
@@ -20,7 +20,7 @@ The frontend provides the user interface for:
 - Skill management
 - Language selection
 
-The frontend is maintained in the separate `it-talent-frontend` repository and communicates with the backend through the REST API.
+The frontend is maintained in the separate `matchit-frontend` repository and communicates with the backend through the REST API.
 
 The frontend technology must support a maintainable, component-based application with static typing, client-side navigation, and a consistent development workflow.
 
@@ -161,6 +161,8 @@ VITE_API_BASE_URL=http://localhost:3000/api/v1
 
 This allows the frontend to use different backend environments without changing application source code.
 
+The variable is part of the frontend build configuration and must not contain secrets or server-side credentials.
+
 ## Consequences
 
 ### Positive
@@ -183,8 +185,12 @@ This allows the frontend to use different backend environments without changing 
 
 ## Result
 
-The IT Talent Platform frontend is implemented as a client-side React application using React DOM, Vite, TypeScript, and React Router DOM.
+The MatchIT frontend is implemented as a client-side React application using React DOM, Vite, TypeScript, and React Router DOM.
 
 Oxlint provides static analysis, while the application uses dedicated providers for authentication and internationalization.
 
 The frontend communicates with the NestJS backend through the versioned REST API and supports English and Dutch.
+
+The frontend implementation is maintained in:
+
+https://github.com/Fehmi-Yildirim/matchit-frontend

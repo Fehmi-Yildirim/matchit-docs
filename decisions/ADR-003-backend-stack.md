@@ -2,11 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-08-12  
-**Updated:** 2026-11-09
+**Updated:** 2026-12-07
 
 ## Context
 
-The IT Talent Platform requires a backend application that provides:
+MatchIT requires a backend application that provides:
 
 - REST API endpoints.
 - Authentication and authorization.
@@ -17,9 +17,13 @@ The IT Talent Platform requires a backend application that provides:
 - Skills management.
 - Company and job functionality.
 - Application management.
+- Matching functionality.
+- CV upload and management.
+- Content management.
+- Platform settings.
 - Database access.
 
-The backend is maintained in the separate `it-talent-backend` repository.
+The backend is maintained in the separate `matchit-backend` repository.
 
 The backend technology must support a modular architecture, reliable database access, maintainable application logic, and a clear security boundary between the frontend and protected platform resources.
 
@@ -56,7 +60,7 @@ NestJS provides the application structure used by the backend, including:
 
 This structure supports the separation of API responsibilities, application logic, and cross-cutting concerns.
 
-The backend is organized into domain-specific modules, including authentication, users, candidates, recruiters, companies, jobs, applications, skills, settings, and dashboards.
+The backend is organized into domain-specific modules, including authentication, users, candidates, recruiters, companies, jobs, applications, skills, matching, content, settings, and dashboards.
 
 ### TypeScript
 
@@ -88,11 +92,17 @@ It provides:
 
 Prisma also provides a consistent way to manage database schema changes throughout development.
 
+The Prisma schema is maintained in the backend repository at:
+
+```text
+prisma/schema.prisma
+```
+
 ### PostgreSQL
 
 PostgreSQL is used as the primary relational database.
 
-The platform contains related data entities such as:
+The platform contains related data domains such as:
 
 - Users.
 - Candidates.
@@ -104,6 +114,9 @@ The platform contains related data entities such as:
 - Applications.
 - Candidate skills.
 - Matching results.
+- CV-related data.
+- Content and translations.
+- Platform settings.
 
 PostgreSQL provides relational structures, constraints, and transaction support for maintaining data integrity.
 
@@ -143,7 +156,7 @@ Validation ensures that incoming data conforms to the expected request structure
 
 Prisma handles database communication, while PostgreSQL stores the platform's relational data.
 
-The backend also uses centralized configuration management and scheduled-task support where required by application functionality.
+The backend also uses centralized configuration management and supports application-specific operational functionality where required.
 
 ## Security Boundary
 
@@ -156,6 +169,8 @@ It is responsible for:
 - Validating incoming data.
 - Applying business rules.
 - Checking access to protected resources.
+- Protecting access to uploaded CV files.
+- Controlling access to administrative functionality.
 - Accessing the database.
 - Returning controlled API responses.
 
@@ -175,6 +190,7 @@ Client-side validation and access checks may improve the user experience, but th
 - Centralized application configuration.
 - Dedicated support for request validation and rate limiting.
 - Versioned REST API boundary between frontend and backend.
+- Backend-controlled access to candidate documents and administrative functionality.
 
 ### Negative
 
@@ -182,11 +198,16 @@ Client-side validation and access checks may improve the user experience, but th
 - Database schema changes require corresponding Prisma schema and migration updates.
 - The NestJS module structure and dependencies require ongoing maintenance.
 - Database migrations must be reviewed and applied carefully to avoid data loss or compatibility issues.
+- Additional functionality, such as CV handling and content management, introduces further security, privacy, and maintenance requirements.
 
 ## Result
 
-The IT Talent Platform backend is implemented with **NestJS and TypeScript**, using **Prisma** as the database access layer and **PostgreSQL** as the primary relational database.
+The MatchIT backend is implemented with **NestJS and TypeScript**, using **Prisma** as the database access layer and **PostgreSQL** as the primary relational database.
 
 The backend exposes platform functionality through the versioned `/api/v1` REST API.
 
 The backend remains responsible for server-side authentication, authorization, request validation, business logic, and database access.
+
+The backend implementation is maintained in:
+
+https://github.com/Fehmi-Yildirim/matchit-backend

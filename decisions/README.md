@@ -1,10 +1,10 @@
 # Architecture Decision Records
 
-This directory contains the Architecture Decision Records (ADRs) for the IT Talent Platform.
+This directory contains the Architecture Decision Records (ADRs) for MatchIT.
 
 ADRs document important architectural decisions that define how the platform is structured, developed, and maintained.
 
-Each ADR records the context, decision, rationale, and consequences of an architectural choice. Together, they provide a history of the platform's architectural direction.
+Each ADR records the context, decision, rationale, and consequences of an architectural choice. Together, they provide a history of MatchIT's architectural direction.
 
 ## Decisions
 
@@ -17,12 +17,12 @@ Each ADR records the context, decision, rationale, and consequences of an archit
 
 ## Current Architecture
 
-The documented IT Talent Platform architecture is based on the following decisions and technologies:
+The documented MatchIT architecture is based on the following decisions and technologies:
 
 - Three independent repositories:
-  - `it-talent-frontend`
-  - `it-talent-backend`
-  - `it-talent-docs`
+  - `matchit-frontend`
+  - `matchit-backend`
+  - `matchit-docs`
 - React, Vite, TypeScript, and Oxlint for the frontend.
 - NestJS and TypeScript for the backend.
 - Prisma as the database access layer.
@@ -43,7 +43,7 @@ ADRs use the following statuses:
 - **Superseded** — The decision has been replaced by a newer architectural decision.
 - **Deprecated** — The decision is no longer applicable but remains documented for historical reference.
 
-Accepted decisions remain documented when they are later replaced, providing a record of the architectural evolution of the platform.
+Accepted decisions remain documented when they are later replaced, providing a record of the architectural evolution of MatchIT.
 
 When an ADR is superseded, the replacement ADR should reference the previous decision where appropriate.
 
@@ -51,7 +51,7 @@ When an ADR is superseded, the replacement ADR should reference the previous dec
 
 New architectural decisions should use the following naming convention:
 
-```text id="g4u8zn"
+```text
 ADR-NNN-short-description.md
 ```
 

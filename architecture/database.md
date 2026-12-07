@@ -1,17 +1,17 @@
-# IT Talent Platform — Database Architecture
+# MatchIT — Database Architecture
 
 **Document:** `database.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Current Database Architecture  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 ---
 
 ## 1. Purpose
 
-This document describes the database architecture of the IT Talent Platform.
+This document describes the database architecture of MatchIT.
 
-The database provides the relational foundation for user accounts, candidate and recruiter profiles, companies, jobs, skills, matching data, and job applications.
+The database provides the relational foundation for user accounts, candidate and recruiter profiles, companies, jobs, skills, matching data, job applications, system settings, and localized content.
 
 The database architecture uses:
 
@@ -20,14 +20,15 @@ The database architecture uses:
 - UUIDs as primary identifiers;
 - foreign-key relationships for relational integrity;
 - indexes and unique constraints for data integrity and query performance;
-- timestamps on persisted entities where applicable.
+- timestamps on persisted entities where applicable;
+- JSON fields for structured data where appropriate.
 
 The Prisma schema is the authoritative source for the implemented database model.
 
 **Primary schema location:**
 
 ```text
-it-talent-backend/prisma/schema.prisma
+matchit-backend/prisma/schema.prisma
 ```
 
 This document describes the database model. It does not imply that every database entity has a corresponding public API endpoint or frontend feature.
@@ -39,7 +40,7 @@ This document describes the database model. It does not imply that every databas
 | Area | Technology |
 |---|---|
 | Database | PostgreSQL |
-| ORM | Prisma |
+| ORM | Prisma 7 |
 | Identifier type | UUID |
 | Database access | Backend application through Prisma |
 | Schema definition | `prisma/schema.prisma` |
@@ -51,7 +52,7 @@ The backend is responsible for database access. The frontend communicates with t
 
 ## 3. Current Entity Model
 
-The documented Prisma domain model contains the following entities:
+The current Prisma schema contains the following models:
 
 - `User`
 - `Candidate`
@@ -63,6 +64,9 @@ The documented Prisma domain model contains the following entities:
 - `JobRequirement`
 - `Match`
 - `Application`
+- `SystemSetting`
+- `ContentPage`
+- `ContentTranslation`
 
 The main domain relationships are:
 
@@ -73,12 +77,22 @@ User
 │   ├── Match ─────────── Job
 │   └── Application ───── Job
 │
-└── Recruiter
-    └── Company
-        └── Job
-            ├── JobRequirement ── Skill
-            ├── Match ─────────── Candidate
-            └── Application ───── Candidate
+├── Recruiter
+│   ├── Company
+│   └── Jobs
+│
+└── ContentTranslation (updatedBy)
+
+Company
+└── Job
+    ├── JobRequirement ── Skill
+    ├── Match ─────────── Candidate
+    └── Application ───── Candidate
+
+ContentPage
+└── ContentTranslation
+
+SystemSetting
 ```
 
 The actual relationship cardinalities, optionality, foreign-key constraints, and deletion behavior are defined in `schema.prisma`.
@@ -130,15 +144,17 @@ availabilityDate
 publishedAt
 expiresAt
 calculatedAt
+cvExpiresAt
+cvConsentAt
 ```
 
-Not every model necessarily contains every timestamp or date field. The Prisma schema defines the exact fields and defaults.
+Not every model contains every timestamp or date field. The Prisma schema defines the exact fields and defaults.
 
 ---
 
 ## 6. User
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `User` entity represents authentication identity and platform role information.
 
@@ -150,8 +166,11 @@ users
 id
 email
 passwordHash
+firstName
+lastName
 role
 status
+isDemo
 createdAt
 updatedAt
 ```
@@ -161,8 +180,11 @@ Properties:
 - `id` — UUID primary key;
 - `email` — unique email address;
 - `passwordHash` — stored password hash;
+- `firstName` — first name;
+- `lastName` — last name;
 - `role` — platform role;
 - `status` — account status;
+- `isDemo` — indicates whether the account is a demo account;
 - `createdAt` — creation timestamp;
 - `updatedAt` — last update timestamp.
 
@@ -183,7 +205,11 @@ SUSPENDED
 DELETED
 ```
 
+The default account status is `PENDING`.
+
 A user account can be associated with candidate-specific or recruiter-specific profile information through the corresponding profile relations.
+
+A user can also be associated with content translations through the `updatedBy` relation.
 
 The exact optionality and constraints are defined in the Prisma schema.
 
@@ -191,7 +217,7 @@ The exact optionality and constraints are defined in the Prisma schema.
 
 ## 7. Candidate
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Candidate` entity connects a user account with professional profile information.
 
@@ -210,6 +236,13 @@ salaryMax
 currency
 availabilityDate
 remotePreference
+cvPath
+cvOriginalName
+cvMimeType
+cvSize
+cvExpiresAt
+cvRetentionConsent
+cvConsentAt
 createdAt
 updatedAt
 ```
@@ -224,6 +257,16 @@ User
 
 The `userId` field is unique, ensuring that a user can have at most one associated Candidate record.
 
+Profile fields include:
+
+- `headline` — professional headline;
+- `summary` — candidate summary;
+- `location` — candidate location;
+- `salaryMin` and `salaryMax` — salary expectations;
+- `currency` — salary currency;
+- `availabilityDate` — availability date;
+- `remotePreference` — remote-work preference.
+
 A candidate is also related to:
 
 - `CandidateSkill`;
@@ -234,9 +277,33 @@ Candidate ownership and access permissions are enforced by the backend applicati
 
 ---
 
-## 8. Recruiter
+## 8. Candidate CV Data
 
-**Status:** Implemented in the documented Prisma model
+CV metadata is stored on the `Candidate` model.
+
+The relevant fields are:
+
+| Field | Description |
+|---|---|
+| `cvPath` | Stored file path or storage reference |
+| `cvOriginalName` | Original uploaded filename |
+| `cvMimeType` | File MIME type |
+| `cvSize` | File size |
+| `cvExpiresAt` | CV expiration date |
+| `cvRetentionConsent` | Indicates retention consent |
+| `cvConsentAt` | Timestamp associated with consent |
+
+The database stores CV metadata and the storage reference. It does not store the uploaded file contents directly in these fields.
+
+CV upload, retrieval, deletion, retention, and access control are responsibilities of the backend application.
+
+The exact storage implementation and file-handling behavior are maintained in the backend configuration and application code.
+
+---
+
+## 9. Recruiter
+
+**Status:** Implemented in the current Prisma schema
 
 The `Recruiter` entity connects a user account with recruiter-specific information.
 
@@ -267,15 +334,15 @@ User
 
 The `userId` field is unique.
 
-A recruiter can be associated with a company through `companyId`. This field is indexed for company-based queries.
+A recruiter can be associated with a company through the optional `companyId` field. This field is indexed for company-based queries.
 
 The exact optionality of the company relationship is defined in the Prisma schema.
 
 ---
 
-## 9. Company
+## 10. Company
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Company` entity represents an organization using the platform.
 
@@ -304,13 +371,13 @@ Company
 
 The company `slug` is unique.
 
-A company can be associated with multiple recruiters and multiple jobs, according to the documented domain model.
+A company can be associated with multiple recruiters and multiple jobs, according to the current domain model.
 
 ---
 
-## 10. Job
+## 11. Job
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Job` entity represents a vacancy managed through the platform.
 
@@ -383,13 +450,19 @@ CLOSED
 ARCHIVED
 ```
 
-The documented index strategy includes company, status, publication and expiry combinations, and creation date.
+The current schema defines indexes for:
+
+- `companyId`;
+- `status`;
+- `status` combined with `publishedAt`;
+- `status` combined with `expiresAt`;
+- `createdAt`.
 
 ---
 
-## 11. Skill
+## 12. Skill
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Skill` entity provides a normalized skill catalog used by candidate profiles and job requirements.
 
@@ -414,7 +487,7 @@ Skills are connected to:
 - `CandidateSkill`;
 - `JobRequirement`.
 
-The documented skill categories are:
+The current skill categories are:
 
 ```text
 FRONTEND
@@ -437,9 +510,9 @@ The Prisma schema defines the authoritative category values.
 
 ---
 
-## 12. CandidateSkill
+## 13. CandidateSkill
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 `CandidateSkill` represents the relationship between a candidate and a skill.
 
@@ -480,15 +553,15 @@ This prevents duplicate candidate-skill relationships.
 
 Indexes are defined for candidate and skill references.
 
-The existence of this database entity does not, by itself, establish that a dedicated public API endpoint exists for managing candidate skills.
+The existence of this database entity does not, by itself, establish that every candidate-skill operation is available through a public API endpoint.
 
 ---
 
-## 13. Candidate Skill Source
+## 14. Candidate Skill Source
 
 Candidate skills contain a `source` field that records the origin of the skill information.
 
-The documented values are:
+The current enum values are:
 
 ```text
 SELF_REPORTED
@@ -503,14 +576,16 @@ This allows the platform to distinguish between self-reported, extracted, assess
 
 Additional fields include:
 
-- `confidence` — an optional confidence value where applicable;
+- `confidence` — an optional confidence value;
 - `verified` — indicates whether the skill has been verified.
+
+The default value for `verified` is `false`.
 
 The Prisma schema defines the exact field types, defaults, and allowed values.
 
 ---
 
-## 14. Candidate Skill Proficiency
+## 15. Candidate Skill Proficiency
 
 `CandidateSkill` contains:
 
@@ -518,19 +593,19 @@ The Prisma schema defines the exact field types, defaults, and allowed values.
 proficiencyLevel
 ```
 
-The documented Prisma model stores this value as an integer.
+The current Prisma model stores this value as an integer.
 
-The current documented schema does not define a separate proficiency enum.
+The schema does not define a separate proficiency enum.
 
 Consequently, this architecture describes proficiency as an integer rather than introducing additional database-level proficiency categories.
 
-Any range validation or interpretation of the integer belongs to the application layer unless explicitly enforced by the database.
+Any range validation or interpretation of the integer belongs to the application layer unless explicitly enforced elsewhere.
 
 ---
 
-## 15. JobRequirement
+## 16. JobRequirement
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 `JobRequirement` connects a job with a required or preferred skill.
 
@@ -571,7 +646,7 @@ Indexes are defined for job and skill references.
 
 ---
 
-## 16. Required and Preferred Skills
+## 17. Required and Preferred Skills
 
 A job requirement contains:
 
@@ -587,7 +662,7 @@ For example:
 required = true
 ```
 
-means the skill is required.
+means the skill is marked as required.
 
 ```text
 required = false
@@ -598,15 +673,17 @@ means the skill is not marked as required.
 Additional fields include:
 
 - `minimumLevel` — the minimum proficiency level specified for the requirement;
-- `weight` — a value that can contribute to matching calculations.
+- `weight` — an optional value that can contribute to matching calculations.
+
+The default value for `required` is `false`.
 
 The database stores these values. Their interpretation and use in matching belong to backend application logic.
 
 ---
 
-## 17. Match
+## 18. Match
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Match` entity stores calculated compatibility information between a candidate and a job.
 
@@ -651,13 +728,13 @@ This ensures one stored Match record per candidate-job pair.
 
 Indexes are defined for candidate, job, and overall score.
 
-The existence of the `Match` model does not imply that matching is exposed through a public API endpoint. API availability is documented separately in `architecture/api.md`.
+The existence of the `Match` model does not imply that every matching operation is exposed through a public API endpoint. API availability is documented separately in `architecture/api.md`.
 
 ---
 
-## 18. Match Scores and Explanation
+## 19. Match Scores and Explanation
 
-The database stores an overall score and component scores:
+The database stores an overall score and optional component scores:
 
 ```text
 overallScore
@@ -668,6 +745,8 @@ salaryScore
 availabilityScore
 preferenceScore
 ```
+
+`overallScore` is required. The component scores are optional.
 
 The matching calculation belongs to backend application logic.
 
@@ -685,9 +764,9 @@ The exact explanation structure is defined by the backend implementation.
 
 ---
 
-## 19. Application
+## 20. Application
 
-**Status:** Implemented in the documented Prisma model
+**Status:** Implemented in the current Prisma schema
 
 The `Application` entity represents a candidate's application for a job.
 
@@ -701,6 +780,13 @@ jobId
 candidateId
 coverLetter
 status
+cvPath
+cvOriginalName
+cvMimeType
+cvSize
+cvExpiresAt
+cvRetentionConsent
+cvConsentAt
 createdAt
 updatedAt
 ```
@@ -731,11 +817,13 @@ jobId
 status
 ```
 
+The application model retains CV metadata fields for legacy records. Current candidate CV functionality is represented separately on the `Candidate` model.
+
 ---
 
-## 20. Application Status
+## 21. Application Status
 
-The documented application statuses are:
+The current application statuses are:
 
 ```text
 PENDING
@@ -745,13 +833,165 @@ REJECTED
 WITHDRAWN
 ```
 
+The default status is `PENDING`.
+
 The status represents the current state of a candidate's application.
 
 Allowed status transitions and the authorization to perform them are responsibilities of the backend application.
 
 ---
 
-## 21. Entity Relationships
+## 22. SystemSetting
+
+**Status:** Implemented in the current Prisma schema
+
+The `SystemSetting` entity stores application-level settings as key-value records.
+
+Table:
+
+```text
+system_settings
+
+id
+key
+value
+createdAt
+updatedAt
+```
+
+Properties:
+
+- `id` — UUID primary key;
+- `key` — unique setting identifier;
+- `value` — string value;
+- `createdAt` — creation timestamp;
+- `updatedAt` — last update timestamp.
+
+The `key` field is unique.
+
+Conceptually:
+
+```text
+SystemSetting
+    │
+    ├── key
+    └── value
+```
+
+The current schema does not define a separate settings category or typed value field. Settings are stored as strings.
+
+The application is responsible for interpreting setting values and validating their meaning.
+
+---
+
+## 23. ContentPage
+
+**Status:** Implemented in the current Prisma schema
+
+The `ContentPage` entity represents a content page that can have multiple localized translations.
+
+Table:
+
+```text
+content_pages
+
+id
+createdAt
+updatedAt
+```
+
+A content page is related to one or more `ContentTranslation` records.
+
+Conceptually:
+
+```text
+ContentPage
+     │
+     ├── English Translation
+     │
+     └── Dutch Translation
+```
+
+The page model acts as the shared parent record for its translations.
+
+The localized title, slug, content, and publication status are stored in `ContentTranslation`.
+
+---
+
+## 24. ContentTranslation
+
+**Status:** Implemented in the current Prisma schema
+
+The `ContentTranslation` entity stores language-specific content for a content page.
+
+Table:
+
+```text
+content_translations
+
+id
+pageId
+locale
+slug
+title
+content
+status
+publishedAt
+updatedById
+createdAt
+updatedAt
+```
+
+Properties:
+
+- `id` — UUID primary key;
+- `pageId` — related content page;
+- `locale` — two-character locale code;
+- `slug` — localized page slug;
+- `title` — optional localized title;
+- `content` — optional JSON content;
+- `status` — publication status;
+- `publishedAt` — optional publication timestamp;
+- `updatedById` — optional reference to the user who last updated the translation;
+- `createdAt` — creation timestamp;
+- `updatedAt` — last update timestamp.
+
+The current content statuses are:
+
+```text
+DRAFT
+PUBLISHED
+PRIVATE
+ARCHIVED
+```
+
+The default status is `DRAFT`.
+
+Unique constraints:
+
+```text
+pageId + locale
+locale + slug
+```
+
+These constraints ensure that a content page has at most one translation per locale and that a slug is unique within a locale.
+
+Indexes are defined for:
+
+```text
+locale + status
+updatedById
+```
+
+The `updatedBy` relation is optional. When the related user is deleted, the schema specifies `onDelete: SetNull`.
+
+The content page relation specifies `onDelete: Cascade`, meaning deletion of a page also deletes its related translations.
+
+The content field uses Prisma `Json?`, allowing structured content to be stored as JSON.
+
+---
+
+## 25. Entity Relationships
 
 The main domain relationships are:
 
@@ -759,18 +999,28 @@ The main domain relationships are:
 User
  |
  ├── Candidate
- |     ├── CandidateSkill ── Skill
- |     ├── Match ─────────── Job
- |     └── Application ───── Job
+ │     ├── CandidateSkill ── Skill
+ │     ├── Match ─────────── Job
+ │     └── Application ───── Job
+ │
+ ├── Recruiter
+ │     ├── Company
+ │     └── Jobs
+ │
+ └── ContentTranslation (updatedBy)
+
+Company
  |
- └── Recruiter
-       |
-       └── Company
-             |
-             └── Job
-                   ├── JobRequirement ── Skill
-                   ├── Match ─────────── Candidate
-                   └── Application ───── Candidate
+ └── Job
+       ├── JobRequirement ── Skill
+       ├── Match ─────────── Candidate
+       └── Application ───── Candidate
+
+ContentPage
+ |
+ └── ContentTranslation
+
+SystemSetting
 ```
 
 These relationships are represented through Prisma relations and database foreign keys.
@@ -779,18 +1029,18 @@ The diagram is a conceptual overview. The Prisma schema defines the exact cardin
 
 ---
 
-## 22. Unique Constraints
+## 26. Unique Constraints
 
-The documented unique constraints include:
+The current Prisma schema defines the following unique constraints:
 
 ```text
 User.email
 
-Company.slug
-
 Candidate.userId
 
 Recruiter.userId
+
+Company.slug
 
 CandidateSkill(candidateId, skillId)
 
@@ -799,6 +1049,12 @@ JobRequirement(jobId, skillId)
 Match(candidateId, jobId)
 
 Application(candidateId, jobId)
+
+SystemSetting.key
+
+ContentTranslation(pageId, locale)
+
+ContentTranslation(locale, slug)
 ```
 
 These constraints protect the integrity of identity fields and domain relationships.
@@ -807,35 +1063,32 @@ The actual constraint definitions and names are determined by the Prisma schema 
 
 ---
 
-## 23. Index Strategy
+## 27. Index Strategy
 
-The documented Prisma model defines indexes to support common relationship and filtering operations.
+The current Prisma schema defines indexes to support common relationship and filtering operations.
 
-Examples include:
+| Model | Index |
+|---|---|
+| Recruiter | `companyId` |
+| Job | `companyId` |
+| Job | `status` |
+| Job | `status, publishedAt` |
+| Job | `status, expiresAt` |
+| Job | `createdAt` |
+| CandidateSkill | `candidateId` |
+| CandidateSkill | `skillId` |
+| JobRequirement | `jobId` |
+| JobRequirement | `skillId` |
+| Match | `candidateId` |
+| Match | `jobId` |
+| Match | `overallScore` |
+| Application | `candidateId` |
+| Application | `jobId` |
+| Application | `status` |
+| ContentTranslation | `locale, status` |
+| ContentTranslation | `updatedById` |
 
-```text
-Recruiter.companyId
-
-Job.companyId
-Job.status
-Job(status, publishedAt)
-Job(status, expiresAt)
-Job.createdAt
-
-CandidateSkill.candidateId
-CandidateSkill.skillId
-
-JobRequirement.jobId
-JobRequirement.skillId
-
-Match.candidateId
-Match.jobId
-Match.overallScore
-
-Application.candidateId
-Application.jobId
-Application.status
-```
+Unique constraints also create database-level uniqueness guarantees for the fields and field combinations described earlier.
 
 Indexes should remain aligned with actual application query patterns.
 
@@ -845,7 +1098,7 @@ The Prisma schema and database migrations remain authoritative for the implement
 
 ---
 
-## 24. Referential Integrity
+## 28. Referential Integrity
 
 Relationships use Prisma foreign-key relations.
 
@@ -893,15 +1146,32 @@ applications.candidateId
 candidates.id
 ```
 
+```text
+content_translations.pageId
+        ↓
+content_pages.id
+```
+
+```text
+content_translations.updatedById
+        ↓
+users.id
+```
+
 Foreign-key constraints help prevent invalid references.
 
-The Prisma schema defines relationship behavior, including deletion and update actions. Documentation must not assume cascade deletion or other referential actions without checking the actual schema.
+The Prisma schema defines relationship behavior, including deletion and update actions. The explicitly configured content relations include:
+
+- Deleting a `ContentPage` cascades to its translations.
+- Deleting a user referenced by `ContentTranslation.updatedBy` sets `updatedById` to `NULL`.
+
+Other referential actions should be read from the schema and migrations rather than assumed.
 
 ---
 
-## 25. Decimal Data
+## 29. Decimal Data
 
-The documented database model uses Prisma `Decimal` fields for financial, experience, weighting, and scoring values where appropriate.
+The current database model uses Prisma `Decimal` fields for financial, experience, weighting, and scoring values where appropriate.
 
 Examples include:
 
@@ -932,23 +1202,25 @@ The exact precision, scale, optionality, and database types are defined by the P
 
 ---
 
-## 26. JSON Data
+## 30. JSON Data
 
-The documented database model uses JSON for:
+The current database model uses JSON fields for:
 
 ```text
 Match.explanation
+ContentTranslation.content
 ```
 
-This field stores structured match explanation data.
+These fields store structured data:
 
-Other core domain information remains represented through relational columns and entities.
+- `Match.explanation` stores match explanation information.
+- `ContentTranslation.content` stores localized content.
 
 The structure and validation of JSON content are responsibilities of the backend application unless additional database constraints are explicitly defined.
 
 ---
 
-## 27. Database and Matching Separation
+## 31. Database and Matching Separation
 
 The database stores the information required by matching:
 
@@ -990,7 +1262,7 @@ PostgreSQL stores the source data and resulting match records; it does not defin
 
 ---
 
-## 28. Data Ownership and Authorization
+## 32. Data Ownership and Authorization
 
 The database model separates information by domain.
 
@@ -999,6 +1271,7 @@ The database model separates information by domain.
 Associated data includes:
 
 - candidate profile;
+- candidate CV metadata;
 - candidate skills;
 - candidate matches;
 - candidate applications.
@@ -1026,7 +1299,9 @@ Platform-level data includes:
 - skill catalog;
 - job requirements;
 - matching records;
-- application state.
+- application state;
+- system settings;
+- localized content.
 
 These associations describe the domain model, not a complete authorization policy.
 
@@ -1034,7 +1309,7 @@ The backend application is responsible for enforcing authentication, role permis
 
 ---
 
-## 29. Database Transactions
+## 33. Database Transactions
 
 Operations affecting multiple related records should use Prisma transactions when atomicity is required.
 
@@ -1054,7 +1329,7 @@ Transaction boundaries should be defined according to the consistency requiremen
 
 ---
 
-## 30. Migration Strategy
+## 34. Migration Strategy
 
 Database schema changes should use Prisma Migrate.
 
@@ -1080,7 +1355,7 @@ Production database changes should be applied through the project's deployment a
 
 ---
 
-## 31. Database Development
+## 35. Database Development
 
 The backend uses PostgreSQL through Prisma.
 
@@ -1102,7 +1377,7 @@ Database credentials and connection strings must remain outside frontend configu
 
 ---
 
-## 32. Database Security
+## 36. Database Security
 
 Database credentials must remain backend-only.
 
@@ -1124,27 +1399,40 @@ Production credentials should be managed through the deployment environment or a
 
 ---
 
-## 33. Personal Data
+## 37. Personal Data and CV Retention
 
 The database contains personal and professional information, including:
 
 - email addresses;
 - candidate profile information;
-- salary preferences;
+- salary expectations;
 - availability information;
 - professional skills;
+- CV metadata and storage references;
 - recruiter and company information;
 - job application data.
 
-Access to this information must be controlled by backend authorization.
+CV retention-related fields are present on the `Candidate` model:
+
+```text
+cvExpiresAt
+cvRetentionConsent
+cvConsentAt
+```
+
+Legacy CV retention fields are also retained on `Application` to preserve existing records.
+
+Access to personal information and CV files must be controlled by backend authorization.
 
 Data retention, deletion, and export requirements should be implemented and documented in accordance with the platform's applicable privacy and legal requirements.
 
+The presence of consent and expiration fields does not, by itself, establish that every retention or deletion workflow is fully implemented.
+
 ---
 
-## 34. Current Database Scope
+## 38. Current Database Scope
 
-The documented Prisma model covers the following domain areas:
+The current Prisma schema covers the following domain areas:
 
 | Domain | Entity |
 |---|---|
@@ -1158,18 +1446,21 @@ The documented Prisma model covers the following domain areas:
 | Job requirements | JobRequirement |
 | Matching | Match |
 | Applications | Application |
+| System configuration | SystemSetting |
+| Content management | ContentPage |
+| Localized content | ContentTranslation |
 
-The database therefore represents the core candidate, recruiter, company, job, skill, matching, and application domains.
+The database therefore represents the core candidate, recruiter, company, job, skill, matching, application, settings, and content domains.
 
 A database entity does not automatically imply a corresponding public API endpoint or user-facing feature.
 
 ---
 
-## 35. Current Entity Status
+## 39. Current Entity Status
 
-The documented entity status is:
+The following models are present in the current Prisma schema:
 
-| Entity | Status |
+| Entity | Schema status |
 |---|---|
 | User | Implemented |
 | Candidate | Implemented |
@@ -1181,14 +1472,17 @@ The documented entity status is:
 | JobRequirement | Implemented |
 | Match | Implemented |
 | Application | Implemented |
+| SystemSetting | Implemented |
+| ContentPage | Implemented |
+| ContentTranslation | Implemented |
 
-These statuses refer specifically to the documented Prisma data model.
+These statuses refer specifically to the Prisma data model.
 
-They should be reviewed against `prisma/schema.prisma` whenever the schema changes.
+They do not necessarily indicate that all associated API operations, frontend workflows, or product features are complete.
 
 ---
 
-## 36. Current Entity Relationship Diagram
+## 40. Current Entity Relationship Diagram
 
 The following diagram provides a conceptual overview of the domain model:
 
@@ -1197,37 +1491,47 @@ The following diagram provides a conceptual overview of the domain model:
                          │     users    │
                          └──────┬───────┘
                                 │
-                  ┌─────────────┴─────────────┐
-                  │                           │
-                  ▼                           ▼
-           ┌──────────────┐            ┌──────────────┐
-           │  candidates  │            │  recruiters  │
-           └──────┬───────┘            └──────┬───────┘
-                  │                           │
-          ┌───────┼────────┐                  ▼
-          │       │        │           ┌──────────────┐
-          ▼       ▼        ▼           │   companies  │
-   ┌──────────┐ ┌────────┐ ┌──────────────┐ └──────┬───────┘
-   │candidate_│ │ matches│ │ applications │        │
-   │skills    │ └───┬────┘ └──────┬───────┘        ▼
-   └────┬─────┘     │             │          ┌──────────────┐
-        │           │             │          │     jobs     │
-        ▼           │             │          └──────┬───────┘
-   ┌──────────┐     │             │                 │
-   │  skills  │◄────┼─────────────┼──────────┐      │
-   └──────────┘     │             │          │      ▼
-                    │             │   ┌───────────────┐
-                    │             │   │job_requirements│
-                    │             │   └───────┬───────┘
-                    │             │           │
-                    └─────────────┴───────────┘
+                  ┌─────────────┼─────────────────┐
+                  │             │                 │
+                  ▼             ▼                 ▼
+           ┌────────────┐ ┌────────────┐  ┌────────────────────┐
+           │ candidates │ │ recruiters │  │ content_translations│
+           └─────┬──────┘ └─────┬──────┘  └─────────┬──────────┘
+                 │              │                   │
+          ┌──────┼──────┐       ▼                   ▼
+          │      │      │  ┌───────────┐      ┌──────────────┐
+          ▼      ▼      ▼  │ companies │      │ content_pages│
+    ┌────────┐ ┌──────┐ ┌────────────┐ └─────┬─────┘      └──────────────┘
+    │candidate│ │matches│ │applications│       │
+    │_skills  │ └──┬───┘ └─────┬──────┘       │
+    └────┬───┘    │           │              │
+         │        │           │              │
+         ▼        │           │              │
+    ┌────────┐    │           │              │
+    │ skills │◄───┼───────────┼──────┐       │
+    └────────┘    │           │      │       │
+                  │           │      │       │
+                  └───────────┴──────┼───────┘
+                                     ▼
+                               ┌──────────┐
+                               │   jobs   │
+                               └────┬─────┘
+                                    │
+                                    ▼
+                            ┌────────────────┐
+                            │job_requirements│
+                            └────────────────┘
+
+                         ┌────────────────┐
+                         │ system_settings│
+                         └────────────────┘
 ```
 
 This diagram is conceptual and does not replace the Prisma schema as the authoritative relationship definition.
 
 ---
 
-## 37. Prisma as Source of Truth
+## 41. Prisma as Source of Truth
 
 The implementation hierarchy is:
 
@@ -1244,7 +1548,7 @@ Documentation
 The primary database source of truth is:
 
 ```text
-it-talent-backend/prisma/schema.prisma
+matchit-backend/prisma/schema.prisma
 ```
 
 Migration files provide the version-controlled history of database changes.
@@ -1255,7 +1559,7 @@ When the schema changes, the corresponding database documentation should be revi
 
 ---
 
-## 38. Relationship to API Architecture
+## 42. Relationship to API Architecture
 
 The database and API describe different layers of the platform.
 
@@ -1275,7 +1579,7 @@ The API defines:
 - validation behavior;
 - operations exposed to frontend clients.
 
-For example, the presence of `Match` or `CandidateSkill` in the Prisma schema does not establish that a public matching or candidate-skill endpoint exists.
+For example, the presence of `Match`, `CandidateSkill`, or `SystemSetting` in the Prisma schema does not establish that every possible operation on those entities is available through the API.
 
 The API contract is documented separately in:
 
@@ -1287,12 +1591,12 @@ Both documents should be reviewed when a change affects the database and the API
 
 ---
 
-## 39. Current Database Definition
+## 43. Current Database Definition
 
-The IT Talent Platform database provides the relational foundation for:
+The MatchIT database provides the relational foundation for:
 
 - user accounts and roles;
-- candidate profiles;
+- candidate profiles and CV metadata;
 - recruiter profiles;
 - companies;
 - job vacancies;
@@ -1300,20 +1604,22 @@ The IT Talent Platform database provides the relational foundation for:
 - candidate skills;
 - job skill requirements;
 - candidate-job matching records;
-- job applications.
+- job applications;
+- system settings;
+- localized content pages.
 
-The model connects these domains through relational entities, UUID identifiers, foreign keys, unique constraints, indexes, timestamps, enums, Decimal fields, and JSON match explanations.
+The model connects these domains through relational entities, UUID identifiers, foreign keys, unique constraints, indexes, timestamps, enums, Decimal fields, and JSON fields.
 
 The precise implementation is defined by the Prisma schema and its migration history.
 
 ---
 
-## 40. Document Status
+## 44. Document Status
 
 **Document:** `database.md`  
-**Version:** `0.3.0`  
+**Version:** `0.4.0`  
 **Status:** Current Database Architecture  
-**Last updated:** 2026-11-09
+**Last updated:** 2026-12-07
 
 The Prisma schema remains the authoritative implementation source for the database model.
 
